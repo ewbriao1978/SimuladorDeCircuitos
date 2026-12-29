@@ -1,0 +1,19 @@
+.abertura { padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3.5rem) 1.5rem; max-width: 62rem; }
+.abertura h1 { font-size: clamp(1.9rem, 4.2vw, 3.4rem); letter-spacing: -.03em; }
+.abertura p { margin-top: .8rem; font-size: 1.12rem; color: var(--suave); max-width: 56ch; }
+.areas { display: grid; gap: 1rem; padding: 0 clamp(.75rem, 4vw, 3.5rem) 2rem; grid-template-columns: 1.7fr 1fr 1fr; }
+.area { display: flex; flex-direction: column; background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; min-width: 0; }
+.area .desenho { height: clamp(13rem, 26vw, 21rem); padding: 1rem;
+  background: radial-gradient(circle, var(--linha) 1px, transparent 1.4px) 0 0 / 20px 20px var(--painel); border-bottom: 1px solid var(--linha); }
+.area .texto { padding: 1.1rem 1.25rem 1.3rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; align-items: flex-start; }
+.area h2 { font-size: 1.3rem; }
+.area p { color: var(--suave); }
+.area .botao, .area .situacao { margin-top: auto; }
+.area .situacao { font-weight: 600; color: var(--suave); padding: .5rem 0; }
+.area.futura .corpo, .area.futura .fio { stroke: var(--peca); }
+.celula { fill: var(--painel); stroke: var(--peca); stroke-width: 2; }
+.area .ao-vivo { font-weight: 600; color: var(--tinta); min-height: 1.5em; }
+@media (max-width: 1080px) { .areas { grid-template-columns: 1fr 1fr; } .area:first-child { grid-column: 1 / -1; } }
+@media (max-width: 760px) { .areas { grid-template-columns: minmax(0, 1fr); } .area.futura .desenho { height: 10rem; } }
+
+[data-tema="contraste"] .area .desenho { background: var(--painel); }

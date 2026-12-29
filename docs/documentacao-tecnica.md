@@ -1,0 +1,61 @@
+# Documentação técnica
+
+Autor: Prof. Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande
+
+HTML, CSS e JavaScript puros, sem dependências, sem servidor e sem requisições externas.
+
+## Organização
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `src/nucleo/` | simulação, sem interface: portas (`logica.js`), circuitos (`netlist.js`) e transistores (`chaves.js`) |
+| `src/componentes/` | uma ficha por componente, reunidas em `catalogo.js`; transistores em `cmos.js` |
+| `src/ui/` | aparência, apresentação e desenho em SVG |
+| `src/<página>/main.js` | entrada de cada página |
+| `estilos/`, `paginas/` | CSS e modelos HTML |
+| `tests/` | testes em Node |
+| `tools/` | compilação e verificação no Chrome |
+| `site/` | resultado gerado, pronto para publicar |
+
+`tools/build.mjs` reúne os módulos de cada página em um script clássico, por isso o site abre até por `file://`. Ele aceita apenas `import { a } from './x.js';` e `export const`, `export function` ou `export class`.
+
+## Modelo de simulação
+
+- **Portas:** valores 0, 1 e X (indeterminado). Cada porta tem atraso de uma unidade; a simulação avança até estabilizar. Se os valores se repetem sem estabilizar, os fios que oscilam viram X.
+- **Hierarquia:** um elemento `BLOCO` contém outro circuito e é expandido em portas antes da simulação.
+- **CMOS:** cada transistor é uma chave. A saída é **deduzida** dos caminhos fechados até o VDD e o GND, nunca copiada da tabela-verdade. Assim, curto-circuito e saída flutuante podem ser detectados.
+
+## Desenho
+
+- `disposicao.js` desenha qualquer circuito sem realimentação: distribui as portas em colunas e reduz cruzamentos.
+- `cadeia.js` desenha células de n bits e os dois somadores ligados.
+- Os desenhos em transistores são feitos à mão, em `cmos.js`.
+
+## Criar um componente
+
+1. Escreva a ficha em `src/componentes/`. `MAIORIA`, em `prontos.js`, é um bom modelo.
+2. Inclua-a em `CATALOGO`, em `catalogo.js`. Menu, desenho e tabela saem do circuito.
+3. Acrescente a função esperada em `ESPERADO`, em `tests/componentes.test.js`. O teste falha se ela faltar.
+4. Rode `sh tools/conferir.sh`.
+
+| Campo da ficha | Uso |
+| --- | --- |
+| `id`, `menu`, `nome`, `familia` | identificação e lugar no menu |
+| `circuito` | `entradas`, `saidas` e `portas` |
+| `expressao`, `expressaoFalada` | expressão na tela e para leitores de tela |
+| `textos` | seis textos, na ordem de `TITULOS_TEXTOS` |
+| `desafio` | tarefas com `pedido`, `inicial`, `certo`, `dica` e `acerto` |
+| `leitura` | frase que explica a situação atual (opcional) |
+| `cmos`, `desenho`, `rotulos`, `inicial` | opcionais |
+| `grupos`, `casos` | colunas e linhas da tabela, obrigatórios acima de 6 entradas |
+
+## O que os testes conferem
+
+- Todas as combinações de entrada de cada componente com até 11 entradas. Acima disso (comparadores de 8 bits e somador de 8 bits), cerca de 1.500 casos sorteados de forma repetível.
+- Transistores: saída igual à da porta, sem curto e sem flutuar.
+- Desenhos: fiéis ao circuito, sem fios sobrepostos nem atravessando peças.
+- Desafios: têm solução e não começam resolvidos.
+- Contraste de cores nos três temas e links do guia do professor.
+- No Chrome, em quatro tamanhos de tela e com fonte a 100% e 175%: cortes, área de toque, teclado, apresentação, `iframe` e `file://`.
+
+Ainda não houve testes em Firefox, Safari nem em aparelhos reais.

@@ -1,0 +1,67 @@
+# Laboratório de Arquitetura Digital
+
+**Simuladores de circuitos digitais para o ensino de Organização de Computadores.**
+Desenvolvido para fins educacionais pelo **Prof. Dr. Eduardo Wenzel Brião** — IFRS Campus Rio Grande.
+
+O aluno muda uma entrada e vê o sinal percorrer o circuito, da porta lógica até os transistores. Tudo roda no navegador, no computador, no celular ou na TV da sala, sem instalação e sem internet.
+
+![Somador de 4 bits com os vai-uns e o overflow visíveis](docs/imagens/somador-4-bits.png)
+
+## Os três simuladores
+
+| Simulador | Conteúdo | Situação |
+| --- | --- | --- |
+| **Circuitos combinacionais** | portas lógicas, transistores CMOS, somadores, comparadores, multiplexadores, codificação e circuitos do dia a dia | pronto |
+| **Circuitos sequenciais** | latches, flip-flops, clock, registradores e contadores | em construção |
+| **Memória digital** | endereços, leitura, escrita, decodificador e matriz de células | em construção |
+
+## Usar
+
+Baixe o repositório (**Code → Download ZIP**), extraia e abra **`site/index.html`** com dois cliques.
+
+- Clique nas entradas para alternar entre 0 e 1.
+- Laranja e traço grosso indicam nível 1; azul e traço fino, nível 0.
+- **Por dentro do circuito** mostra os transistores; clicar em um bloco abre o que há dentro dele.
+- **Apresentar** (tecla P) amplia o circuito para projetor ou TV.
+- O tamanho da fonte e o tema (claro, escuro ou alto contraste) ficam no cabeçalho.
+
+## Circuitos combinacionais
+
+| Grupo | Componentes |
+| --- | --- |
+| Portas lógicas | NOT, AND, OR, NAND, NOR, XOR (as seis também em transistores), XNOR e buffer |
+| Aritmética | meio somador, somador completo, somador de 4 bits com carry e overflow, dois somadores ligados por Cout → Cin, subtrator e incremento |
+| Comparadores | igualdade e magnitude com 1, 2, 4 ou 8 bits, e a célula de cada um |
+| Multiplexadores | MUX 2:1, 4:1 e 8:1; DEMUX 1:2 e 1:4 |
+| Codificação | decodificador 2:4 e codificador 4:2 com prioridade |
+| Circuitos prontos | XOR só com NANDs, votação por maioria, alarme residencial, display de 7 segmentos e bit de paridade |
+
+Cada um traz tabela-verdade, explicação da situação atual, textos didáticos, exemplo prático, exercício e desafios corrigidos na hora.
+
+| Por dentro da XOR | Display de 7 segmentos |
+| --- | --- |
+| ![Transistores CMOS da porta XOR](docs/imagens/xor-transistores.png) | ![Circuito do display de 7 segmentos](docs/imagens/display-7-segmentos.png) |
+
+## Documentação
+
+- [Guia do estudante](docs/guia-do-estudante.md): como usar e por onde começar.
+- [Guia do professor](docs/guia-do-professor.md): roteiros de aula com links que abrem cada situação pronta.
+- [Documentação técnica](docs/documentacao-tecnica.md): organização do código, modelo de simulação e como criar componentes.
+
+## Desenvolver
+
+Requer apenas Node.js 22 ou mais recente. A verificação de layout usa também o Google Chrome.
+
+```bash
+node tools/build.mjs           # gera site/ a partir de src/, estilos/ e paginas/
+node --test tests/*.test.js    # lógica, transistores, desenhos, textos e contraste
+sh tools/conferir.sh           # compila e roda os testes e a verificação no Chrome
+```
+
+`site/` é gerado; não edite os arquivos dessa pasta.
+
+## Créditos
+
+**Laboratório de Arquitetura Digital**
+Desenvolvido para fins educacionais.
+**Professor Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande**

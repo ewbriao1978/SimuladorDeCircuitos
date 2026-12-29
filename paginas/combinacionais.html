@@ -1,0 +1,50 @@
+
+<div class="bancada">
+  <nav class="menu" aria-label="Componentes">
+    <div id="menu-itens"></div>
+    <label class="escolha"><span>Componente</span><select id="menu-lista"></select></label>
+  </nav>
+  <section class="painel palco" aria-label="Circuito">
+    <header>
+      <h1 id="nome"></h1>
+      <span class="expressao" id="expressao" role="img"></span>
+      <div class="grupo abas" id="abas" role="tablist" aria-label="Visão do circuito">
+        <button role="tab" id="aba-porta" data-visao="porta" aria-controls="quadro">Porta lógica</button>
+        <button role="tab" id="aba-transistores" data-visao="transistores" aria-controls="quadro">Por dentro do circuito</button>
+      </div>
+      <div class="grupo tamanhos" id="tamanhos" role="group" aria-label="Quantidade de bits"></div>
+      <button id="sair-apresentacao" aria-label="Sair da apresentação" title="Esc">✕ Sair</button>
+    </header>
+    <div class="quadro" id="quadro" role="tabpanel"></div>
+    <div class="leitura">
+      <p id="leitura" aria-live="polite"></p>
+      <p class="dica">Clique nas entradas para alternar entre 0 e 1.<span id="dica-blocos"></span><span class="teclas" id="dica-teclas"></span></p>
+    </div>
+  </section>
+  <div class="lateral">
+    <section class="painel">
+      <h2><span data-so="porta">Tabela-verdade</span><span data-so="transistores">Tabela-verdade e transistores</span></h2>
+      <div class="caixa-tabela" id="caixa-tabela" tabindex="-1"><table class="tabela" id="tabela"></table></div>
+      <ul class="legenda">
+        <li><svg viewBox="0 0 36 10" aria-hidden="true"><path class="fio" data-v="1" d="M4 5H32"/></svg> nível 1</li>
+        <li><svg viewBox="0 0 36 10" aria-hidden="true"><path class="fio" data-v="0" d="M4 5H32"/></svg> nível 0</li>
+        <li data-so="transistores"><svg viewBox="0 0 36 10" aria-hidden="true"><path class="fio" data-v="Z" d="M4 5H32"/></svg> sem ligação (flutuando)</li>
+      </ul>
+    </section>
+    <section class="painel desafio">
+      <h2>Desafio</h2>
+      <ol id="desafio-passos"></ol>
+      <p class="retorno" id="desafio-retorno" aria-live="polite"></p>
+      <button id="desafio-botao" class="primario"></button>
+    </section>
+  </div>
+</div>
+<details class="painel modelo" id="modelo">
+  <summary>O que este desenho mostra, e o que ele simplifica</summary>
+  <dl>
+    <div><dt>Modelo lógico</dt><dd>Só existem os valores 0 e 1. É o que a tabela-verdade descreve.</dd></div>
+    <div><dt>Modelo de condução</dt><dd>Cada transistor é uma chave: o N fecha com 1 na porta; o P, com 0. O valor de S é calculado pelos caminhos fechados até VDD ou GND.</dd></div>
+    <div><dt>Aproximações</dt><dd>Não há tensões, correntes nem atrasos reais. O traço colorido mostra ligação, não corrente: parado, um circuito CMOS quase não conduz corrente. O pulso aparece só quando a saída muda.</dd></div>
+  </dl>
+</details>
+<div class="painel ficha" id="ficha" style="margin-top:.75rem"></div>

@@ -1,0 +1,40 @@
+/* Laboratório de Arquitetura Digital — cores e medidas.
+ * Princípio: a interface é neutra; as cores fortes pertencem aos SINAIS.
+ *   --um   nível lógico 1 / caminho até VDD     (laranja, traço grosso)
+ *   --zero nível lógico 0 / caminho até GND     (azul, traço fino)
+ *   --x    indeterminado                         (magenta, tracejado)
+ * Laranja e azul continuam distintos no daltonismo mais comum, e a espessura
+ * do traço repete a informação. O teste tests/contraste.test.js lê este arquivo. */
+:root {
+  --escala: 1;
+  color-scheme: light;
+  --fundo: #e8ecf0; --painel: #ffffff; --painel2: #f2f5f8;
+  --tinta: #131c26; --suave: #4d5b6a; --linha: #cbd4dd;
+  --peca: #5b6a7a;
+  --um: #b93c00; --um-fundo: #ffe8d9;
+  --zero: #1d5aa8; --zero-fundo: #e1edfb;
+  --x: #8a2a8f; --x-fundo: #f7e5f8;
+  --ok: #17693f;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #0d1319; --painel: #151d26; --painel2: #1c2630;
+  --tinta: #e8eef4; --suave: #a5b3c1; --linha: #2f3b48;
+  --peca: #8b9bac;
+  --um: #ff9a4d; --um-fundo: #43240f;
+  --zero: #7db5ff; --zero-fundo: #16304f;
+  --x: #ea9cf0; --x-fundo: #3f1f43;
+  --ok: #6fd6a0;
+}
+:root[data-tema="contraste"] {
+  color-scheme: dark;
+  --fundo: #000000; --painel: #000000; --painel2: #1a1a1a;
+  --tinta: #ffffff; --suave: #ffffff; --linha: #ffffff;
+  --peca: #d0d0d0;
+  --um: #ffd400; --um-fundo: #332b00;
+  --zero: #6fd3ff; --zero-fundo: #00303f;
+  --x: #ff9cff; --x-fundo: #3d003d;
+  --ok: #7dff9b;
+}

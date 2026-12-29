@@ -11,7 +11,7 @@ Autor: Prof. Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande
 
 ## Links que abrem a situação pronta
 
-O endereço da página acompanha o que está na tela: copie-o para guardar uma situação. Os endereços abaixo são relativos à pasta `site/`.
+O endereço da página acompanha o que está na tela: copie-o para guardar uma situação. Os endereços abaixo são relativos à pasta `site/`; online, comece por `https://ewbriao1978.github.io/SimuladorDeCircuitos/site/`.
 
 | Para mostrar | Endereço |
 | --- | --- |

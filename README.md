@@ -5,6 +5,8 @@ Desenvolvido para fins educacionais pelo **Prof. Dr. Eduardo Wenzel Brião** —
 
 O aluno muda uma entrada e vê o sinal percorrer o circuito, da porta lógica até os transistores. Tudo roda no navegador, no computador, no celular ou na TV da sala, sem instalação e sem internet.
 
+**Use online:** https://ewbriao1978.github.io/SimuladorDeCircuitos/
+
 ![Somador de 4 bits com os vai-uns e o overflow visíveis](docs/imagens/somador-4-bits.png)
 
 ## Os três simuladores
@@ -17,7 +19,7 @@ O aluno muda uma entrada e vê o sinal percorrer o circuito, da porta lógica at
 
 ## Usar
 
-Baixe o repositório (**Code → Download ZIP**), extraia e abra **`site/index.html`** com dois cliques.
+Abra o [endereço online](https://ewbriao1978.github.io/SimuladorDeCircuitos/). Para usar sem internet, baixe o repositório (**Code → Download ZIP**), extraia e abra **`site/index.html`** com dois cliques.
 
 - Clique nas entradas para alternar entre 0 e 1.
 - Laranja e traço grosso indicam nível 1; azul e traço fino, nível 0.
@@ -65,3 +67,7 @@ sh tools/conferir.sh           # compila e roda os testes e a verificação no C
 **Laboratório de Arquitetura Digital**
 Desenvolvido para fins educacionais.
 **Professor Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande**
+
+## Licença
+
+[MIT](LICENSE): uso, cópia e adaptação livres, inclusive em outras disciplinas e instituições, mantendo o aviso de autoria.

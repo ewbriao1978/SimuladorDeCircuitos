@@ -5,6 +5,7 @@
   "author": "Prof. Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande",
   "repository": "github:ewbriao1978/SimuladorDeCircuitos",
   "description": "Laboratório de Arquitetura Digital — simuladores didáticos de circuitos combinacionais, sequenciais e memória. Prof. Dr. Eduardo Wenzel Brião.",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",

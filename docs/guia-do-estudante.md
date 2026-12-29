@@ -4,7 +4,7 @@ Autor: Prof. Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande
 
 ## Primeiros passos
 
-1. Abra `site/index.html` e escolha **Circuitos combinacionais**.
+1. Abra https://ewbriao1978.github.io/SimuladorDeCircuitos/ (ou `site/index.html`, se baixou os arquivos) e escolha **Circuitos combinacionais**.
 2. Escolha um componente no menu. No celular, use a lista no alto da página.
 3. Clique ou toque nos quadrados: são as **entradas**. Os círculos são as **saídas**.
 4. Leia a frase abaixo do desenho. Ela explica a situação atual e muda a cada clique.

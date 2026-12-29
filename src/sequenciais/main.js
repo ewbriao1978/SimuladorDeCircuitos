@@ -6,7 +6,7 @@ import { desenharCircuito, pintarCircuito, ligarEntradas } from '../ui/desenho.j
 import { desenhoSimbolo } from '../ui/desenho-memoria.js';
 import { svgTempo } from '../ui/tempo.js';
 import { controleDeZoom, zoomDoCircuito } from '../ui/zoom.js';
-import { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio } from '../ui/comum.js';
+import { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio, desafioDe, emMissao } from '../ui/comum.js';
 
 const INICIAL = 'latch-sr-nor';
 const zoom = zoomDoCircuito(el('quadro'), el('zoom'));
@@ -127,10 +127,10 @@ function atualizar(animar = true) {
   if (ficha.soltar) el('soltar').disabled = !Object.entries(ficha.soltar.quando).every(([k, x]) => sessao.entradas[k] === x);
   desenharTempo();
 
-  const atual = ficha.desafio[estado.etapa];
+  const atual = desafioDe(ficha)[estado.etapa];
   if (atual && estado.mexeu && !estado.feito) estado.feito = !!atual.certo(v, sessao);
-  mostrarDesafio({ passos: ficha.desafio, etapa: estado.etapa, acertou: estado.feito, preparar: prepararEtapa, encerrar: () => { Object.assign(estado, { etapa: -1, feito: false }); atualizar(false); },
-    retorno: !atual ? 'O circuito é preparado para cada tarefa, e a resposta aparece na hora.' : estado.feito ? `Certo! ${atual.acerto}` : estado.mexeu ? `Ainda falta. Dica: ${atual.dica}` : 'Use as entradas e o clock para tentar.' });
+  mostrarDesafio({ passos: desafioDe(ficha), etapa: estado.etapa, acertou: estado.feito, preparar: prepararEtapa, encerrar: () => { Object.assign(estado, { etapa: -1, feito: false }); atualizar(false); },
+    retorno: !atual ? 'O circuito é preparado para cada tarefa, e a resposta aparece na hora.' : estado.feito ? `Certo! ${atual.acerto}` : estado.mexeu ? atual.erro?.(v, sessao) ?? `Ainda falta. Dica: ${atual.dica}` : 'Use as entradas e o clock para tentar.' });
   if (!estado.relogio) gravarEndereco();
 }
 function desenharTempo() {
@@ -151,7 +151,7 @@ function mudar(novas) { estado.mexeu = true; estado.sessao.mudar(novas); atualiz
 function alternar(nome) { mudar({ [nome]: estado.sessao.entradas[nome] ? 0 : 1 }); }
 function reiniciar(q = 0) {
   parar();
-  const passo = estado.ficha.desafio[estado.etapa];
+  const passo = desafioDe(estado.ficha)[estado.etapa];
   if (passo) return prepararEtapa(estado.etapa);
   novaSessao(estado.ficha.inicial, q);
   estado.mexeu = false;
@@ -197,7 +197,7 @@ function seguirRealimentacao() {
 }
 function prepararEtapa(etapa) {
   parar();
-  const { ficha } = estado, passo = ficha.desafio[etapa];
+  const { ficha } = estado, passo = desafioDe(ficha)[etapa];
   Object.assign(estado, { etapa, mexeu: false, feito: false, visao: passo.visao ?? (ficha.umaVisao ? 'dentro' : estado.visao) });
   novaSessao(passo.inicial, passo.estado);
   montar();
@@ -229,7 +229,10 @@ el('realimentacao').onclick = seguirRealimentacao;
 el('tabela').addEventListener('click', (e) => {
   const l = estado.ficha.tabela.linhas[e.target.closest('tr')?.dataset.linha];
   if (l?.quando) mudar(l.quando);
-  else if (l?.estado !== undefined) { Object.assign(estado, { etapa: -1, feito: false }); reiniciar(l.estado); }
+  else if (l?.estado !== undefined && emMissao(estado.ficha)) { // na trilha, a tarefa continua valendo a partir do estado escolhido
+    parar(); novaSessao(estado.ficha.inicial, l.estado);
+    Object.assign(estado, { etapa: 0, mexeu: true, feito: false }); atualizar(false);
+  } else if (l?.estado !== undefined) { Object.assign(estado, { etapa: -1, feito: false }); reiniciar(l.estado); }
 });
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.('select, input, textarea')) return;
@@ -245,6 +248,7 @@ function abrirEndereco() {
   Object.assign(estado, { ficha, visao, etapa: -1, mexeu: false, feito: false });
   novaSessao(entradas, q, mestre);
   montar();
+  if (emMissao(ficha)) prepararEtapa(0);
 }
 window.addEventListener('hashchange', abrirEndereco);
 

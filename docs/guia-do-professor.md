@@ -57,6 +57,19 @@ O endereço da página acompanha o que está na tela: copie-o para guardar uma s
 
 Para inserir em outra página por `iframe`, use `combinacionais/index.html?embed=1#/nand`: o cabeçalho e o rodapé ficam ocultos.
 
+## A trilha como primeiro contato
+
+`aprender/index.html` reúne 13 missões. Serve como atividade inicial, em aula ou em casa, antes dos roteiros abaixo.
+
+| Etapa | Missões | Endereço da primeira |
+| --- | --- | --- |
+| Decidir | AND, NAND em transistores, montar uma XOR | `combinacionais/index.html?missao=and#/and` |
+| Calcular e escolher | somador completo, overflow, decodificador | `combinacionais/index.html?missao=somador#/somador-completo` |
+| Lembrar | latch, flip-flop D, latch × flip-flop, contador | `sequenciais/index.html?missao=latch#/latch-sr-nor` |
+| Guardar e buscar | escrever e ler, bits de endereço, refresh da DRAM | `memoria/index.html?missao=escrever-ler#/ler-escrever` |
+
+As missões não são trancadas: envie o link de qualquer uma. O progresso fica só no navegador do aluno, sem envio de dados, e por isso não serve como registro de nota ou presença.
+
 ## Seis roteiros
 
 ### 1. Da porta ao transistor

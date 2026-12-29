@@ -138,3 +138,5 @@ button:hover, select:hover, .botao:hover { border-color: var(--tinta); }
 @media (max-width: 760px) { .areas { grid-template-columns: minmax(0, 1fr); } }
 
 [data-tema="contraste"] .area .desenho { background: var(--painel); }
+.abertura .primeira-vez { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; max-width: none; margin-top: 1.2rem; font-size: 1rem; }
+.primeira-vez > * { min-width: 0; max-width: 100%; } .primeira-vez .botao { white-space: normal; overflow-wrap: anywhere; font-size: 1.05rem; padding: .6rem 1.2rem; }

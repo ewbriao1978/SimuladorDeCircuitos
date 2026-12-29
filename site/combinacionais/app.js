@@ -1827,9 +1827,64 @@ function zoomDoCircuito(quadro, caixa) {
 return { controleDeZoom, zoomDoCircuito };
 })();
 
+// ===== src/aprender/trilha.js =====
+modulos['src/aprender/trilha.js'] = (() => {
+// Trilha "Aprenda experimentando": missões em ordem crescente de dificuldade.
+// Missão de laboratório: abre `pagina`/`ficha` e usa a tarefa `etapa` do desafio
+// que já existe na ficha. `erro(v, sessao)` explica a tentativa atual.
+// Missão com pagina 'aprender' é uma atividade desta própria página.
+const n4 = (v, b) => [3, 2, 1, 0].reduce((s, i) => s * 2 + v[`${b}${i}`], 0);
+
+const NIVEIS = [
+  { nome: 'Decidir', texto: 'Portas lógicas: a resposta depende só das entradas.', missoes: [
+    { id: 'and', titulo: 'Ligar a AND', resumo: 'Descubra a combinação que ativa a porta.', pagina: 'combinacionais', ficha: 'and', etapa: 0,
+      erro: (v) => `Com A = ${v.A} e B = ${v.B}, S = ${v.S}. A AND só responde 1 quando nenhuma entrada está em 0.` },
+    { id: 'nand', titulo: 'Olhar dentro da porta', resumo: 'Corte os dois transistores N de uma NAND.', pagina: 'combinacionais', ficha: 'nand', visao: 'transistores', etapa: 2 },
+    { id: 'montar-xor', titulo: 'Montar uma XOR', resumo: 'Construa uma porta usando outras três.', pagina: 'aprender' }] },
+  { nome: 'Calcular e escolher', texto: 'Portas reunidas somam números e selecionam caminhos.', missoes: [
+    { id: 'somador', titulo: 'Somar três bits', resumo: 'Faça um somador completo chegar a 3.', pagina: 'combinacionais', ficha: 'somador-completo', etapa: 0,
+      erro: (v) => `${v.A} + ${v.B} + ${v.Cin} = ${v.A + v.B + v.Cin}. O vem-um (Cin) também entra na conta.` },
+    { id: 'overflow', titulo: 'Estourar a conta', resumo: 'Some dois números e provoque overflow.', pagina: 'combinacionais', ficha: 'somador-4', etapa: 3,
+      erro: (v) => (v.V ? 'Houve overflow, mas também vai-um. Tente com dois números positivos: A3 = 0 e B3 = 0.' : `${n4(v, 'A')} + ${n4(v, 'B')}${v.Cin ? ' + 1' : ''}: V = 0. Com sinal, 4 bits vão só até +7. Some dois positivos que passem disso.`) },
+    { id: 'decodificador', titulo: 'Chamar uma saída', resumo: 'Use um número para ligar uma única linha.', pagina: 'combinacionais', ficha: 'decodificador', etapa: 1,
+      erro: (v) => `A1 A0 = ${v.A1}${v.A0} liga Y${v.A1 * 2 + v.A0}. Escreva 2 em binário.` }] },
+  { nome: 'Lembrar', texto: 'Com realimentação, o circuito guarda o que aconteceu.', missoes: [
+    { id: 'latch', titulo: 'Guardar um bit', resumo: 'Grave 1 em um latch e solte a entrada.', pagina: 'sequenciais', ficha: 'latch-sr-nor', etapa: 0,
+      erro: (v) => (v.S && v.R ? 'S e R em 1 ao mesmo tempo é erro lógico. Use só S.' : v.S ? 'Q já é 1, mas S ainda está em 1. Volte S a 0 e veja se o bit fica.' : v.R ? 'R grava 0. Para gravar 1, use S.' : 'Nada foi gravado ainda: quem grava 1 é S.') },
+    { id: 'flip-flop', titulo: 'Esperar o clock', resumo: 'Armazene 1 em um flip-flop D.', pagina: 'sequenciais', ficha: 'ff-d', etapa: 0,
+      erro: (v) => (!v.D ? 'D está em 0: é o 0 que seria guardado. Mude D para 1.' : v.CK ? 'O clock já estava em 1 quando D mudou. O flip-flop só olha D na subida: volte CK a 0 e suba de novo.' : 'D está pronto. Falta a borda de subida do clock.') },
+    { id: 'nivel-borda', titulo: 'Latch ou flip-flop?', resumo: 'Descubra o que um percebe e o outro ignora.', pagina: 'sequenciais', ficha: 'nivel-borda', etapa: 0,
+      erro: (v) => (v.QS || v.QD ? 'Um flip-flop também capturou o 1, porque D já valia 1 em uma borda. Clique em Reiniciar e suba o clock com D em 0.' : !v.CK ? 'Com CK = 0, o latch está fechado. Suba o clock com D ainda em 0.' : 'O clock está em 1, e o latch está aberto. O que falta mudar?') },
+    { id: 'contador', titulo: 'Contar até virar', resumo: 'Leve um contador de 4 bits ao limite.', pagina: 'sequenciais', ficha: 'contador-crescente', etapa: 0,
+      erro: (v) => `O contador está em ${n4(v, 'Q')}. ${v.CK ? 'Desça o clock para poder subir outra vez.' : 'Mais uma subida do clock.'}` }] },
+  { nome: 'Guardar e buscar', texto: 'Muitas células, cada uma com o seu endereço.', missoes: [
+    { id: 'escrever-ler', titulo: 'Escrever e recuperar', resumo: 'Guarde um valor no endereço 5 e busque-o de volta.', pagina: 'memoria', ficha: 'ler-escrever', etapa: 1,
+      erro: ({ uso }) => { const x = uso.quadro.dados[5]; return !x || !uso.escreveu(5) ? 'Você ainda não gravou na posição 5. Escolha Escrever, endereço 5 e um dado diferente de 0.' : `A posição 5 já guarda ${x}. Agora escolha Ler, no endereço 5.`; } },
+    { id: 'bits-de-endereco', titulo: 'Contar endereços', resumo: 'Quantos bits numeram 64 posições?', pagina: 'aprender' },
+    { id: 'refresh', titulo: 'Não deixar esquecer', resumo: 'Mantenha um bit vivo na DRAM.', pagina: 'memoria', ficha: 'sram-dram', etapa: 1,
+      erro: ({ par }) => (par.umDesde !== null ? `O 1 resiste há ${par.t - par.umDesde} ms, com ${Math.round(par.carga * 100)}% da carga. Faça refresh antes que ela caia abaixo da metade.` : par.sram === 1 ? 'A DRAM perdeu o 1. Grave de novo e faça refresh antes de 80 ms.' : 'A DRAM guarda 0. Comece gravando 1.') }] },
+];
+const MISSOES = NIVEIS.flatMap((n) => n.missoes);
+const LABORATORIOS = { combinacionais: 'Combinacionais', sequenciais: 'Sequenciais', memoria: 'Memória', aprender: 'Nesta página' };
+
+/** Endereço da missão a partir de qualquer página do laboratório. */
+const urlMissao = (m) => (m.pagina === 'aprender' ? `../aprender/index.html#/${m.id}` : `../${m.pagina}/index.html?missao=${m.id}#/${m.ficha}${m.visao ? `/${m.visao}` : ''}`);
+const seguinte = (m) => MISSOES[MISSOES.indexOf(m) + 1];
+
+// ---------- progresso, guardado só neste navegador ----------
+function lerProgresso() {
+  try { const l = JSON.parse(localStorage.getItem('lad.trilha')); return new Set(Array.isArray(l) ? l.filter((id) => MISSOES.some((m) => m.id === id)) : []); } catch { return new Set(); }
+}
+const guardar = (feitas) => { try { localStorage.setItem('lad.trilha', JSON.stringify([...feitas])); } catch { /* sem armazenamento: o progresso não fica */ } };
+function concluir(m) { const f = lerProgresso(); if (!f.has(m.id)) guardar(f.add(m.id)); }
+function zerarProgresso() { guardar(new Set()); }
+return { NIVEIS, MISSOES, LABORATORIOS, urlMissao, seguinte, lerProgresso, concluir, zerarProgresso };
+})();
+
 // ===== src/ui/comum.js =====
 modulos['src/ui/comum.js'] = (() => {
 // O que as páginas de laboratório têm em comum: menu de componentes e desafio.
+const { MISSOES, urlMissao, seguinte, concluir, lerProgresso } = modulos['src/aprender/trilha.js'];
 const el = (id) => document.getElementById(id);
 const quadroEstreito = () => el('quadro').offsetWidth < 600; // largura real: depende da tela e do tamanho da fonte
 const TITULOS_TEXTOS = ['O que é?', 'Para que serve?', 'Como funciona?', 'Como é construído?', 'Exemplo prático', 'Exercício sugerido'];
@@ -1864,8 +1919,37 @@ function mostrarCircuito() {
   if (top < 0 || top > innerHeight * 0.4) palco.scrollIntoView({ block: 'start' });
 }
 
+// ---------- missão da trilha: ?missao=<id> ----------
+const missao = typeof location === 'undefined' ? null : MISSOES.find((m) => m.pagina !== 'aprender' && m.id === new URLSearchParams(location.search).get('missao')) ?? null;
+const emMissao = (ficha) => missao?.ficha === ficha.id;
+/** Tarefas da ficha; durante uma missão da trilha, só a dela. */
+const desafioDe = (ficha) => (emMissao(ficha) ? [{ ...ficha.desafio[missao.etapa], ...(missao.erro ? { erro: missao.erro } : {}) }] : ficha.desafio);
+/** Ajusta a faixa da tarefa quando ela pertence à trilha. */
+function mostrarMissao(etapa, acertou) {
+  const aqui = decodeURIComponent(location.hash).replace(/^#\/?/, '').split(/[/?]/)[0] === missao.ficha, prox = seguinte(missao);
+  if (etapa >= 0 && aqui && acertou) concluir(missao);
+  if (etapa >= 0 && !aqui) return; // desafio próprio de outro componente
+  el('tarefa').hidden = false;
+  el('tarefa').classList.toggle('certa', aqui && !!acertou);
+  el('tarefa-numero').textContent = `Missão ${MISSOES.indexOf(missao) + 1} de ${MISSOES.length}`;
+  el('tarefa-encerrar').textContent = 'Ver a trilha';
+  el('tarefa-encerrar').onclick = () => { location.href = '../aprender/index.html'; };
+  if (!aqui) {
+    el('tarefa-pedido').textContent = missao.titulo; el('tarefa-retorno').textContent = 'Você está vendo outro componente.';
+    el('tarefa-seguir').hidden = false; el('tarefa-seguir').textContent = 'Voltar à missão'; el('tarefa-seguir').onclick = () => { location.href = urlMissao(missao); };
+    return;
+  }
+  el('tarefa-seguir').hidden = !acertou && !lerProgresso().has(missao.id); // concluída, continua à mão enquanto o aluno explora
+  el('tarefa-seguir').textContent = prox ? 'Próxima missão →' : 'Concluir a trilha →';
+  el('tarefa-seguir').onclick = () => { location.href = prox ? urlMissao(prox) : '../aprender/index.html'; };
+}
+
 /** Mostra as tarefas e o retorno. `preparar(i)` inicia a tarefa i; etapa -1 = ainda não começou. */
-function mostrarDesafio({ passos, etapa, acertou, retorno, preparar, encerrar }) {
+function mostrarDesafio(dados) {
+  mostrarTarefa(dados);
+  if (missao) mostrarMissao(dados.etapa, dados.acertou);
+}
+function mostrarTarefa({ passos, etapa, acertou, retorno, preparar, encerrar }) {
   el('desafio-passos').innerHTML = passos.map((p, i) => `<li class="${i < etapa || (i === etapa && acertou) ? 'feito' : i === etapa ? 'agora' : ''}"></li>`).join('');
   passos.forEach((p, i) => { el('desafio-passos').children[i].textContent = p.pedido; });
   if (el('desafio-retorno').textContent !== retorno) el('desafio-retorno').textContent = retorno;
@@ -1881,11 +1965,12 @@ function mostrarDesafio({ passos, etapa, acertou, retorno, preparar, encerrar })
   el('tarefa-numero').textContent = `Tarefa ${etapa + 1} de ${passos.length}`;
   el('tarefa-pedido').textContent = passos[etapa].pedido;
   el('tarefa-retorno').textContent = retorno;
+  el('tarefa-seguir').textContent = 'Próxima tarefa'; el('tarefa-encerrar').textContent = 'Encerrar';
   el('tarefa-seguir').hidden = !acertou || ultimo;
   el('tarefa-seguir').onclick = seguir;
   el('tarefa-encerrar').onclick = encerrar;
 }
-return { el, quadroEstreito, TITULOS_TEXTOS, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, mostrarDesafio };
+return { el, quadroEstreito, TITULOS_TEXTOS, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, emMissao, desafioDe, mostrarDesafio };
 })();
 
 // ===== src/combinacionais/main.js =====
@@ -1900,7 +1985,7 @@ const { dispor } = modulos['src/ui/disposicao.js'];
 const { explicarPorta, explicarCmos } = modulos['src/combinacionais/explicacao.js'];
 const { htmlTabela, tabelaCompleta } = modulos['src/combinacionais/tabela.js'];
 const { zoomDoCircuito } = modulos['src/ui/zoom.js'];
-const { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio } = modulos['src/ui/comum.js'];
+const { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio, desafioDe, emMissao } = modulos['src/ui/comum.js'];
 
 const estado = { ficha: null, visao: 'porta', entradas: {}, anteriores: {}, desenho: null, etapa: -1, mexeu: false };
 const INICIAL = 'nand';
@@ -2019,18 +2104,21 @@ function abrirBloco(id) {
 
 // ---------- desafio ----------
 function prepararEtapa(etapa) {
-  const { ficha } = estado, passo = ficha.desafio[etapa];
+  const { ficha } = estado, passo = desafioDe(ficha)[etapa];
   ficha.circuito.entradas.forEach((e, i) => { estado.entradas[e] = passo.inicial[i]; });
   Object.assign(estado, { etapa, mexeu: false, visao: passo.visao ?? 'porta' });
   montar();
 }
 function avaliarDesafio(valores, cmos) {
-  const { ficha, etapa } = estado, passos = ficha.desafio, atual = passos[etapa];
+  const { ficha, etapa } = estado, passos = desafioDe(ficha), atual = passos[etapa];
   const acertou = !!atual && estado.mexeu && !!atual.certo(valores, cmos);
   mostrarDesafio({ passos, etapa, acertou, preparar: prepararEtapa, encerrar: () => { estado.etapa = -1; atualizar(); },
     retorno: !atual ? 'Mexa nas entradas e veja a resposta na hora.'
       : acertou ? `Certo! ${atual.acerto}` : estado.mexeu ? atual.erro?.(valores, cmos) ?? `Ainda não. ${atual.dica}` : 'Clique nas entradas do circuito para tentar.' });
 }
+
+/** Durante uma missão da trilha, o componente já abre com a tarefa preparada. */
+function abrirFicha() { montar(); if (emMissao(estado.ficha)) prepararEtapa(0); }
 
 // ---------- eventos ----------
 el('abas').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.visao; if (v) trocarVisao(v); });
@@ -2055,13 +2143,13 @@ document.addEventListener('keydown', (e) => {
   const nome = estado.ficha.circuito.entradas.find((n) => n === e.key.toUpperCase());
   if (nome) alternarEntrada(nome);
 });
-window.addEventListener('hashchange', () => { Object.assign(estado, lerEndereco(), { etapa: -1, mexeu: false }); montar(); });
+window.addEventListener('hashchange', () => { Object.assign(estado, lerEndereco(), { etapa: -1, mexeu: false }); abrirFicha(); });
 
 iniciarAparencia();
 iniciarApresentacao();
 montarMenu(CATALOGO);
 Object.assign(estado, lerEndereco());
-montar();
+abrirFicha();
 new ResizeObserver(() => { if (quadroEstreito() !== estado.estreito) montar(); }).observe(el('quadro'));
 return {  };
 })();

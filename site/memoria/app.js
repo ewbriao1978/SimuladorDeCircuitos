@@ -54,22 +54,25 @@ function quadrosDe(m, regs, { op, endereco, dado }) {
 /** Uma memória em uso: operação em andamento, registradores e desfazer. */
 function criarUso(memoria) {
   const u = {
-    memoria, regs: { mar: 0, mdr: 0 }, op: null, quadros: null, i: 0, copia: null,
+    memoria, regs: { mar: 0, mdr: 0 }, op: null, quadros: null, i: 0, copia: null, escritos: new Set(),
     get quadro() { return u.quadros ? u.quadros[u.i] : { ...REPOUSO, ...u.regs, dados: u.memoria.dados }; },
     get emAndamento() { return !!u.quadros && u.i < PASSOS; },
     get concluida() { return !!u.quadros && u.i === PASSOS ? u.op : null; },
+    /** O usuário gravou neste endereço desde a última troca de conteúdo? */
+    escreveu: (e) => u.escritos.has(e) || (u.concluida?.op === 'WRITE' && u.op.endereco === e),
     iniciar(op) { u.fechar(); u.quadros = quadrosDe(u.memoria, u.regs, op); u.op = { ...op }; u.i = 0; return u; },
     irPara(i) { if (u.quadros) u.i = Math.min(PASSOS, Math.max(0, i)); return u; },
     /** Encerra: concluída, vale o resultado; no meio, a operação é cancelada e nada muda. */
     fechar() {
       const cancelou = u.emAndamento && u.i > 0;
+      if (u.concluida?.op === 'WRITE') u.escritos.add(u.op.endereco);
       if (u.concluida) { const q = u.quadro; u.memoria = { ...u.memoria, dados: q.dados }; u.regs = { mar: q.mar, mdr: q.mdr }; }
       u.quadros = null; u.op = null; u.i = 0;
       return cancelou;
     },
     /** Troca a memória inteira (limpar, exemplo, capacidade), guardando a anterior. */
-    trocar(nova) { u.fechar(); u.copia = { memoria: u.memoria, regs: u.regs }; u.memoria = nova; u.regs = { mar: 0, mdr: 0 }; return u; },
-    desfazer() { if (!u.copia) return false; u.fechar(); u.memoria = u.copia.memoria; u.regs = u.copia.regs; u.copia = null; return true; },
+    trocar(nova) { u.fechar(); u.escritos.clear(); u.copia = { memoria: u.memoria, regs: u.regs }; u.memoria = nova; u.regs = { mar: 0, mdr: 0 }; return u; },
+    desfazer() { if (!u.copia) return false; u.fechar(); u.escritos.clear(); u.memoria = u.copia.memoria; u.regs = u.copia.regs; u.copia = null; return true; },
   };
   return u;
 }
@@ -1178,6 +1181,7 @@ const CATALOGO_MEM = [
       'Escreva 7 no endereço 2 e depois 9 no mesmo endereço. O que aconteceu com o 7?'],
     desafio: [
       { pedido: 'Escreva 5 no endereço 3.', cena: {}, certo: ({ uso }) => uso.concluida?.op === 'WRITE' && uso.quadro.dados[3] === 5, dica: 'Escolha Escrever. No endereço, digite 3 ou clique nos bits 0011; no dado, digite 5 ou clique em 00000101.', acerto: 'O 5 está guardado na posição 0011.', solucao: [{ op: 'WRITE', endereco: 3, dado: 5 }], errada: [{ op: 'WRITE', endereco: 5, dado: 3 }] },
+      { pedido: 'Escreva um valor no endereço 5 e depois recupere-o.', cena: {}, certo: ({ uso }) => uso.concluida?.op === 'READ' && uso.op.endereco === 5 && uso.escreveu(5) && uso.quadro.mdr !== 0, dica: 'São duas operações: Escrever e depois Ler, as duas no endereço 5.', acerto: 'O valor voltou para o MDR, e a posição 5 continua com ele.', solucao: [{ op: 'WRITE', endereco: 5, dado: 9 }, { op: 'READ', endereco: 5 }], errada: [{ op: 'WRITE', endereco: 5, dado: 9 }] },
       { pedido: 'Descubra em que endereço está o número 77 e leia-o.', cena: { dados: [12, 200, 31, 5, 64, 9, 77, 18] }, certo: ({ uso }) => uso.concluida?.op === 'READ' && uso.quadro.mdr === 77, dica: 'Procure 77 na tabela (mude para Decimal) e leia aquele endereço.', acerto: 'O 77 chegou ao MDR, e a memória não mudou.', solucao: [{ op: 'READ', endereco: 6 }], errada: [{ op: 'READ', endereco: 5 }] },
       { pedido: 'Monte uma memória de 64 posições. Quantos bits de endereço ela usa?', cena: {}, certo: ({ uso }) => uso.memoria.posicoes === 64, dica: 'Mude a capacidade. Cada bit a mais dobra o número de endereços: 16, 32, 64.', acerto: 'São 6 bits, porque 2⁶ = 64.', solucao: [{ posicoes: 64 }], errada: [{ posicoes: 32 }] }] },
   { id: 'por-dentro', menu: 'Por dentro', nome: 'A memória por dentro', familia: MEM, cena: 'memoria', dentro: true, expressao: 'n bits → 2ⁿ linhas',
@@ -1688,9 +1692,64 @@ function zoomDoCircuito(quadro, caixa) {
 return { controleDeZoom, zoomDoCircuito };
 })();
 
+// ===== src/aprender/trilha.js =====
+modulos['src/aprender/trilha.js'] = (() => {
+// Trilha "Aprenda experimentando": missões em ordem crescente de dificuldade.
+// Missão de laboratório: abre `pagina`/`ficha` e usa a tarefa `etapa` do desafio
+// que já existe na ficha. `erro(v, sessao)` explica a tentativa atual.
+// Missão com pagina 'aprender' é uma atividade desta própria página.
+const n4 = (v, b) => [3, 2, 1, 0].reduce((s, i) => s * 2 + v[`${b}${i}`], 0);
+
+const NIVEIS = [
+  { nome: 'Decidir', texto: 'Portas lógicas: a resposta depende só das entradas.', missoes: [
+    { id: 'and', titulo: 'Ligar a AND', resumo: 'Descubra a combinação que ativa a porta.', pagina: 'combinacionais', ficha: 'and', etapa: 0,
+      erro: (v) => `Com A = ${v.A} e B = ${v.B}, S = ${v.S}. A AND só responde 1 quando nenhuma entrada está em 0.` },
+    { id: 'nand', titulo: 'Olhar dentro da porta', resumo: 'Corte os dois transistores N de uma NAND.', pagina: 'combinacionais', ficha: 'nand', visao: 'transistores', etapa: 2 },
+    { id: 'montar-xor', titulo: 'Montar uma XOR', resumo: 'Construa uma porta usando outras três.', pagina: 'aprender' }] },
+  { nome: 'Calcular e escolher', texto: 'Portas reunidas somam números e selecionam caminhos.', missoes: [
+    { id: 'somador', titulo: 'Somar três bits', resumo: 'Faça um somador completo chegar a 3.', pagina: 'combinacionais', ficha: 'somador-completo', etapa: 0,
+      erro: (v) => `${v.A} + ${v.B} + ${v.Cin} = ${v.A + v.B + v.Cin}. O vem-um (Cin) também entra na conta.` },
+    { id: 'overflow', titulo: 'Estourar a conta', resumo: 'Some dois números e provoque overflow.', pagina: 'combinacionais', ficha: 'somador-4', etapa: 3,
+      erro: (v) => (v.V ? 'Houve overflow, mas também vai-um. Tente com dois números positivos: A3 = 0 e B3 = 0.' : `${n4(v, 'A')} + ${n4(v, 'B')}${v.Cin ? ' + 1' : ''}: V = 0. Com sinal, 4 bits vão só até +7. Some dois positivos que passem disso.`) },
+    { id: 'decodificador', titulo: 'Chamar uma saída', resumo: 'Use um número para ligar uma única linha.', pagina: 'combinacionais', ficha: 'decodificador', etapa: 1,
+      erro: (v) => `A1 A0 = ${v.A1}${v.A0} liga Y${v.A1 * 2 + v.A0}. Escreva 2 em binário.` }] },
+  { nome: 'Lembrar', texto: 'Com realimentação, o circuito guarda o que aconteceu.', missoes: [
+    { id: 'latch', titulo: 'Guardar um bit', resumo: 'Grave 1 em um latch e solte a entrada.', pagina: 'sequenciais', ficha: 'latch-sr-nor', etapa: 0,
+      erro: (v) => (v.S && v.R ? 'S e R em 1 ao mesmo tempo é erro lógico. Use só S.' : v.S ? 'Q já é 1, mas S ainda está em 1. Volte S a 0 e veja se o bit fica.' : v.R ? 'R grava 0. Para gravar 1, use S.' : 'Nada foi gravado ainda: quem grava 1 é S.') },
+    { id: 'flip-flop', titulo: 'Esperar o clock', resumo: 'Armazene 1 em um flip-flop D.', pagina: 'sequenciais', ficha: 'ff-d', etapa: 0,
+      erro: (v) => (!v.D ? 'D está em 0: é o 0 que seria guardado. Mude D para 1.' : v.CK ? 'O clock já estava em 1 quando D mudou. O flip-flop só olha D na subida: volte CK a 0 e suba de novo.' : 'D está pronto. Falta a borda de subida do clock.') },
+    { id: 'nivel-borda', titulo: 'Latch ou flip-flop?', resumo: 'Descubra o que um percebe e o outro ignora.', pagina: 'sequenciais', ficha: 'nivel-borda', etapa: 0,
+      erro: (v) => (v.QS || v.QD ? 'Um flip-flop também capturou o 1, porque D já valia 1 em uma borda. Clique em Reiniciar e suba o clock com D em 0.' : !v.CK ? 'Com CK = 0, o latch está fechado. Suba o clock com D ainda em 0.' : 'O clock está em 1, e o latch está aberto. O que falta mudar?') },
+    { id: 'contador', titulo: 'Contar até virar', resumo: 'Leve um contador de 4 bits ao limite.', pagina: 'sequenciais', ficha: 'contador-crescente', etapa: 0,
+      erro: (v) => `O contador está em ${n4(v, 'Q')}. ${v.CK ? 'Desça o clock para poder subir outra vez.' : 'Mais uma subida do clock.'}` }] },
+  { nome: 'Guardar e buscar', texto: 'Muitas células, cada uma com o seu endereço.', missoes: [
+    { id: 'escrever-ler', titulo: 'Escrever e recuperar', resumo: 'Guarde um valor no endereço 5 e busque-o de volta.', pagina: 'memoria', ficha: 'ler-escrever', etapa: 1,
+      erro: ({ uso }) => { const x = uso.quadro.dados[5]; return !x || !uso.escreveu(5) ? 'Você ainda não gravou na posição 5. Escolha Escrever, endereço 5 e um dado diferente de 0.' : `A posição 5 já guarda ${x}. Agora escolha Ler, no endereço 5.`; } },
+    { id: 'bits-de-endereco', titulo: 'Contar endereços', resumo: 'Quantos bits numeram 64 posições?', pagina: 'aprender' },
+    { id: 'refresh', titulo: 'Não deixar esquecer', resumo: 'Mantenha um bit vivo na DRAM.', pagina: 'memoria', ficha: 'sram-dram', etapa: 1,
+      erro: ({ par }) => (par.umDesde !== null ? `O 1 resiste há ${par.t - par.umDesde} ms, com ${Math.round(par.carga * 100)}% da carga. Faça refresh antes que ela caia abaixo da metade.` : par.sram === 1 ? 'A DRAM perdeu o 1. Grave de novo e faça refresh antes de 80 ms.' : 'A DRAM guarda 0. Comece gravando 1.') }] },
+];
+const MISSOES = NIVEIS.flatMap((n) => n.missoes);
+const LABORATORIOS = { combinacionais: 'Combinacionais', sequenciais: 'Sequenciais', memoria: 'Memória', aprender: 'Nesta página' };
+
+/** Endereço da missão a partir de qualquer página do laboratório. */
+const urlMissao = (m) => (m.pagina === 'aprender' ? `../aprender/index.html#/${m.id}` : `../${m.pagina}/index.html?missao=${m.id}#/${m.ficha}${m.visao ? `/${m.visao}` : ''}`);
+const seguinte = (m) => MISSOES[MISSOES.indexOf(m) + 1];
+
+// ---------- progresso, guardado só neste navegador ----------
+function lerProgresso() {
+  try { const l = JSON.parse(localStorage.getItem('lad.trilha')); return new Set(Array.isArray(l) ? l.filter((id) => MISSOES.some((m) => m.id === id)) : []); } catch { return new Set(); }
+}
+const guardar = (feitas) => { try { localStorage.setItem('lad.trilha', JSON.stringify([...feitas])); } catch { /* sem armazenamento: o progresso não fica */ } };
+function concluir(m) { const f = lerProgresso(); if (!f.has(m.id)) guardar(f.add(m.id)); }
+function zerarProgresso() { guardar(new Set()); }
+return { NIVEIS, MISSOES, LABORATORIOS, urlMissao, seguinte, lerProgresso, concluir, zerarProgresso };
+})();
+
 // ===== src/ui/comum.js =====
 modulos['src/ui/comum.js'] = (() => {
 // O que as páginas de laboratório têm em comum: menu de componentes e desafio.
+const { MISSOES, urlMissao, seguinte, concluir, lerProgresso } = modulos['src/aprender/trilha.js'];
 const el = (id) => document.getElementById(id);
 const quadroEstreito = () => el('quadro').offsetWidth < 600; // largura real: depende da tela e do tamanho da fonte
 const TITULOS_TEXTOS = ['O que é?', 'Para que serve?', 'Como funciona?', 'Como é construído?', 'Exemplo prático', 'Exercício sugerido'];
@@ -1725,8 +1784,37 @@ function mostrarCircuito() {
   if (top < 0 || top > innerHeight * 0.4) palco.scrollIntoView({ block: 'start' });
 }
 
+// ---------- missão da trilha: ?missao=<id> ----------
+const missao = typeof location === 'undefined' ? null : MISSOES.find((m) => m.pagina !== 'aprender' && m.id === new URLSearchParams(location.search).get('missao')) ?? null;
+const emMissao = (ficha) => missao?.ficha === ficha.id;
+/** Tarefas da ficha; durante uma missão da trilha, só a dela. */
+const desafioDe = (ficha) => (emMissao(ficha) ? [{ ...ficha.desafio[missao.etapa], ...(missao.erro ? { erro: missao.erro } : {}) }] : ficha.desafio);
+/** Ajusta a faixa da tarefa quando ela pertence à trilha. */
+function mostrarMissao(etapa, acertou) {
+  const aqui = decodeURIComponent(location.hash).replace(/^#\/?/, '').split(/[/?]/)[0] === missao.ficha, prox = seguinte(missao);
+  if (etapa >= 0 && aqui && acertou) concluir(missao);
+  if (etapa >= 0 && !aqui) return; // desafio próprio de outro componente
+  el('tarefa').hidden = false;
+  el('tarefa').classList.toggle('certa', aqui && !!acertou);
+  el('tarefa-numero').textContent = `Missão ${MISSOES.indexOf(missao) + 1} de ${MISSOES.length}`;
+  el('tarefa-encerrar').textContent = 'Ver a trilha';
+  el('tarefa-encerrar').onclick = () => { location.href = '../aprender/index.html'; };
+  if (!aqui) {
+    el('tarefa-pedido').textContent = missao.titulo; el('tarefa-retorno').textContent = 'Você está vendo outro componente.';
+    el('tarefa-seguir').hidden = false; el('tarefa-seguir').textContent = 'Voltar à missão'; el('tarefa-seguir').onclick = () => { location.href = urlMissao(missao); };
+    return;
+  }
+  el('tarefa-seguir').hidden = !acertou && !lerProgresso().has(missao.id); // concluída, continua à mão enquanto o aluno explora
+  el('tarefa-seguir').textContent = prox ? 'Próxima missão →' : 'Concluir a trilha →';
+  el('tarefa-seguir').onclick = () => { location.href = prox ? urlMissao(prox) : '../aprender/index.html'; };
+}
+
 /** Mostra as tarefas e o retorno. `preparar(i)` inicia a tarefa i; etapa -1 = ainda não começou. */
-function mostrarDesafio({ passos, etapa, acertou, retorno, preparar, encerrar }) {
+function mostrarDesafio(dados) {
+  mostrarTarefa(dados);
+  if (missao) mostrarMissao(dados.etapa, dados.acertou);
+}
+function mostrarTarefa({ passos, etapa, acertou, retorno, preparar, encerrar }) {
   el('desafio-passos').innerHTML = passos.map((p, i) => `<li class="${i < etapa || (i === etapa && acertou) ? 'feito' : i === etapa ? 'agora' : ''}"></li>`).join('');
   passos.forEach((p, i) => { el('desafio-passos').children[i].textContent = p.pedido; });
   if (el('desafio-retorno').textContent !== retorno) el('desafio-retorno').textContent = retorno;
@@ -1742,11 +1830,12 @@ function mostrarDesafio({ passos, etapa, acertou, retorno, preparar, encerrar })
   el('tarefa-numero').textContent = `Tarefa ${etapa + 1} de ${passos.length}`;
   el('tarefa-pedido').textContent = passos[etapa].pedido;
   el('tarefa-retorno').textContent = retorno;
+  el('tarefa-seguir').textContent = 'Próxima tarefa'; el('tarefa-encerrar').textContent = 'Encerrar';
   el('tarefa-seguir').hidden = !acertou || ultimo;
   el('tarefa-seguir').onclick = seguir;
   el('tarefa-encerrar').onclick = encerrar;
 }
-return { el, quadroEstreito, TITULOS_TEXTOS, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, mostrarDesafio };
+return { el, quadroEstreito, TITULOS_TEXTOS, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, emMissao, desafioDe, mostrarDesafio };
 })();
 
 // ===== src/memoria/textos.js =====
@@ -1811,7 +1900,7 @@ const { desenharCircuito, pintarCircuito, ligarEntradas } = modulos['src/ui/dese
 const { desenhoMemoria, valoresMemoria, janelaDe } = modulos['src/ui/desenho-matriz.js'];
 const { desenhoCelula, desenhoPar } = modulos['src/ui/desenho-celulas.js'];
 const { zoomDoCircuito } = modulos['src/ui/zoom.js'];
-const { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, mostrarDesafio } = modulos['src/ui/comum.js'];
+const { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, mostrarDesafio, desafioDe, emMissao } = modulos['src/ui/comum.js'];
 const { NOMES_PASSOS, PARTES, frasePasso, fraseCelula, frasePar } = modulos['src/memoria/textos.js'];
 
 const PRONTAS = [[16, 8], [32, 8], [64, 8], [128, 8], [256, 8], [16, 16], [32, 16], [64, 16]];
@@ -1985,10 +2074,10 @@ function atualizar(animar = true) {
   if (t.cena === 'par') atualizarPar(svg);
   estado.valores = v;
 
-  const atual = t.desafio[estado.etapa];
+  const atual = desafioDe(t)[estado.etapa];
   if (atual && estado.mexeu && !estado.feito) estado.feito = !!atual.certo({ uso, par: estado.par, v, parado: !estado.relogio });
-  mostrarDesafio({ passos: t.desafio, etapa: estado.etapa, acertou: estado.feito, preparar: prepararEtapa, encerrar: () => { Object.assign(estado, { etapa: -1, feito: false }); atualizar(false); },
-    retorno: !atual ? 'A simulação é preparada para cada tarefa, e a resposta aparece na hora.' : estado.feito ? `Certo! ${atual.acerto}` : estado.mexeu && !uso.emAndamento ? `Ainda falta. Dica: ${atual.dica}` : 'Use os comandos da simulação para tentar.' });
+  mostrarDesafio({ passos: desafioDe(t), etapa: estado.etapa, acertou: estado.feito, preparar: prepararEtapa, encerrar: () => { Object.assign(estado, { etapa: -1, feito: false }); atualizar(false); },
+    retorno: !atual ? 'A simulação é preparada para cada tarefa, e a resposta aparece na hora.' : estado.feito ? `Certo! ${atual.acerto}` : estado.mexeu && !uso.emAndamento ? atual.erro?.({ uso, par: estado.par, v }) ?? `Ainda falta. Dica: ${atual.dica}` : 'Use os comandos da simulação para tentar.' });
   gravarEndereco();
 }
 const marcar = (tr, sim) => { tr.classList.toggle('atual', sim); tr.toggleAttribute('aria-current', sim); };
@@ -2115,7 +2204,8 @@ function carregar(id) {
   estado.exemplo = id;
 }
 function prepararEtapa(etapa) {
-  const { t } = estado, { cena } = t.desafio[etapa];
+  const { t } = estado, { cena } = desafioDe(t)[etapa];
+  const haviaDados = uso.quadro.dados.some((x) => x);
   parar();
   Object.assign(estado, { etapa, feito: false });
   if (t.cena === 'memoria') { Object.assign(estado, { endereco: 0, dado: 0 }); trocarMemoria(criarMemoria(16, 8, cena.dados), 'A memória foi preparada para a tarefa.'); }
@@ -2123,7 +2213,7 @@ function prepararEtapa(etapa) {
   else estado.par = criarPar();
   estado.mexeu = false;
   montar();
-  if (t.cena === 'memoria') el('aviso').hidden = false;
+  if (t.cena === 'memoria') el('aviso').hidden = !haviaDados; // só há o que desfazer se algo foi trocado
 }
 function mudarCelula(novas) { estado.mexeu = true; estado.celula.mudar(novas); atualizar(); }
 function agirPar(nome) {
@@ -2208,7 +2298,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' && !el('passo-avancar').disabled) el('passo-avancar').click();
   if (e.key === 'ArrowLeft' && !el('passo-voltar').disabled) el('passo-voltar').click();
 });
-el('celula-reiniciar').onclick = () => { const p = estado.t.desafio[estado.etapa]; if (p) return prepararEtapa(estado.etapa); novaCelula({ Linha: 0, Dado: 0, Escrever: 0 }, 0); atualizar(false); };
+el('celula-reiniciar').onclick = () => { const p = desafioDe(estado.t)[estado.etapa]; if (p) return prepararEtapa(estado.etapa); novaCelula({ Linha: 0, Dado: 0, Escrever: 0 }, 0); atualizar(false); };
 document.querySelectorAll('[data-par]').forEach((b) => { b.onclick = () => agirPar(b.dataset.par); });
 el('tempo-passa').onclick = () => {
   if (estado.relogio) { parar(); return atualizar(false); }
@@ -2216,7 +2306,7 @@ el('tempo-passa').onclick = () => {
 };
 el('refresh-auto').onclick = () => { estado.par.automatico = !estado.par.automatico; atualizar(false); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && estado.relogio) { parar(); if (estado.t.cena === 'memoria') mostrarCampos(); atualizar(false); } });
-function abrirEndereco() { parar(); uso.fechar(); lerEndereco(); Object.assign(estado, { etapa: -1, mexeu: false, feito: false }); el('aviso').hidden = true; montar(); }
+function abrirEndereco() { parar(); uso.fechar(); lerEndereco(); Object.assign(estado, { etapa: -1, mexeu: false, feito: false }); el('aviso').hidden = true; montar(); if (emMissao(estado.t)) prepararEtapa(0); }
 window.addEventListener('hashchange', abrirEndereco);
 
 iniciarAparencia();

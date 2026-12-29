@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Abre site/ no Chrome e confere interação, layout, temas, file:// e iframe.
-// Uso: node tools/verificar-site.mjs combinacionais|sequenciais|memoria [pasta-para-capturas]
+// Uso: node tools/verificar-site.mjs combinacionais|sequenciais|memoria|aprender [pasta-para-capturas]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { abrirNavegador } from './navegador.mjs';
+import { MISSOES } from '../src/aprender/trilha.js';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..', 'site');
 const PAGINA = process.argv[2], PASTA = process.argv[3];
-if (!['combinacionais', 'sequenciais', 'memoria'].includes(PAGINA)) { console.error('Informe a página: combinacionais, sequenciais ou memoria'); process.exit(2); }
+if (!['combinacionais', 'sequenciais', 'memoria', 'aprender'].includes(PAGINA)) { console.error('Informe a página: combinacionais, sequenciais, memoria ou aprender'); process.exit(2); }
 if (PASTA) mkdirSync(PASTA, { recursive: true });
 
 // Serve em subdiretório, como o GitHub Pages.
@@ -132,6 +133,72 @@ async function interacoesSequenciais() {
   await f.abrir(`${pathToFileURL(join(SITE, 'index.html'))}`); await f.clicar('#abrir-sequenciais'); await espera(500);
   conferir(await f.avaliar(`!!document.querySelector('.bloco, .terminal')`) && !f.erros.length, 'funciona por file://, do início ao laboratório', f.erros.join());
   conferir(p.erros.length + tv.erros.length + cel.erros.length === 0, 'interações sem erros no console', [...p.erros, ...tv.erros, ...cel.erros].join(' | '));
+}
+/** Percorre a trilha inteira como um aluno: erra uma vez, acerta e segue pelo botão. */
+async function trilha() {
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  await Promise.all(Object.entries(TELAS).map(async ([nome, tela]) => { // layout da lista e das atividades
+    const p = await nav.novaPagina(tela);
+    for (const h of ['', '#/montar-xor', '#/bits-de-endereco']) for (const escala of [1, 1.75]) {
+      await p.abrir(`${base}${LAB}${h}`); await p.avaliar(`document.documentElement.style.setProperty('--escala', ${escala})`); await espera(150);
+      const r = await p.avaliar(`({ sobra: document.documentElement.scrollWidth - ${tela.largura}, menor: Math.min(...[...document.querySelectorAll('main :is(a, button, select)')].filter((e) => e.offsetWidth).map((e) => e.offsetHeight)), cortes: [...document.querySelectorAll('main :is(a, button, h1, h2, td, th)')].filter((e) => e.offsetWidth && e.scrollWidth > e.clientWidth + 1 && !e.querySelector('.oculto')).map((e) => e.textContent.slice(0, 25)) })`);
+      conferir(r.sobra <= 0 && !r.cortes.length && r.menor >= (tela.toque ? 40 : 36), `${nome}: trilha${h} a ${escala * 100}%`, JSON.stringify(r));
+      if (escala === 1) await salvar(p, `trilha-${nome}${h.replace(/\W/g, '_')}`, true);
+    }
+    conferir(!p.erros.length && p.pedidos.every((u) => /^(data:|about:)/.test(u) || u.startsWith(origem)), `${nome}: trilha sem erros nem requisições externas`, p.erros.join());
+  }));
+
+  const p = await nav.novaPagina(TELAS.notebook), chave = (n) => p.clicar(`[role=switch][data-net=${n}]`);
+  const texto = (s) => p.avaliar(`document.querySelector('${s}').textContent`);
+  const por = async (alvo) => { for (const [n, v] of Object.entries(alvo)) if (await p.avaliar(`document.querySelector('[role=switch][data-net=${n}]').getAttribute('aria-checked')`) !== String(!!v)) await chave(n); };
+  const digitar = (id, v) => p.avaliar(`(() => { const e = document.getElementById('${id}'); e.value = '${v}'; e.oninput(); })()`);
+  const operar = async () => { for (let i = 0; i < 5; i++) await p.clicar('#passo-avancar'); };
+  const porta = (i, v) => p.avaliar(`(() => { const s = document.querySelector('[data-porta="${i}"]'); s.value = '${v}'; s.onchange(); })()`);
+  const FAZER = { // [tentativa errada, trecho da explicação, solução]
+    and: [() => por({ A: 1 }), 'nenhuma entrada está em 0', () => por({ B: 1 })],
+    nand: [() => por({ A: 0 }), '', () => por({ B: 0 })],
+    'montar-xor': [() => porta(0, 'OR'), 'a XOR dá', () => porta(1, 'NAND')],
+    somador: [() => por({ A: 1 }), '1 + 0 + 0 = 1', () => por({ B: 1, Cin: 1 })],
+    overflow: [() => por({ A3: 1, B3: 1 }), 'também vai-um', () => por({ A3: 0, A2: 1, A1: 1, A0: 1, B3: 0, B2: 0, B1: 0, B0: 1 })],
+    decodificador: [() => por({ A1: 1 }), 'liga Y3', () => por({ A0: 0 })],
+    latch: [() => chave('S'), 'Volte S a 0', () => chave('S')],
+    'flip-flop': [async () => { await chave('CK'); await chave('D'); }, 'só olha D na subida', async () => { await chave('CK'); await chave('CK'); }],
+    'nivel-borda': [async () => { await chave('D'); await chave('CK'); }, 'também capturou', async () => { await p.clicar('#reiniciar'); await chave('CK'); await chave('D'); }],
+    contador: [() => chave('CK'), 'está em 14', async () => { for (let i = 0; i < 4; i++) await chave('CK'); }],
+    'escrever-ler': [async () => { await digitar('endereco', 5); await digitar('dado', 9); await operar(); }, 'já guarda 9', async () => { await p.clicar('[data-op=READ]'); await operar(); }],
+    'bits-de-endereco': [() => p.clicar('[data-n="5"]'), '32 das 64', async () => { await p.clicar('[data-n="6"]'); await p.clicar('#outra'); await p.clicar('[data-n="7"]'); }],
+    refresh: [async () => { await p.clicar('[data-par=gravar1]'); await p.clicar('[data-par=passar]'); }, 'resiste há 16 ms', async () => { await p.clicar('#refresh-auto'); for (let i = 0; i < 9; i++) await p.clicar('[data-par=passar]'); }],
+  };
+  await p.abrir(`${base}index.html`); await p.clicar('#abrir-trilha'); await espera(300); await p.clicar('#continuar'); await espera(400);
+  for (const [i, m] of MISSOES.entries()) {
+    const aqui = m.pagina === 'aprender', numero = aqui ? '#numero' : '#tarefa-numero', ret = aqui ? '#retorno' : '#tarefa-retorno', seguir = aqui ? '#seguir' : '#tarefa-seguir';
+    conferir(await texto(numero) === `Missão ${i + 1} de ${MISSOES.length}`, `missão ${i + 1} (${m.id}) abre preparada`, await p.avaliar('location.href'));
+    const [errar, trecho, acertar] = FAZER[m.id];
+    await errar(); const r = await texto(ret);
+    conferir(r.includes(trecho) && !r.startsWith('Certo') && await p.avaliar(`document.querySelector('${seguir}').hidden`), `missão ${m.id}: explica o erro`, r);
+    await salvar(p, `missao-${m.id}`);
+    await acertar(); conferir((await texto(ret)).startsWith('Certo'), `missão ${m.id}: reconhece o acerto`, await texto(ret));
+    conferir(await p.avaliar(`document.querySelector('${seguir}').getBoundingClientRect().height > 0`), `missão ${m.id}: mostra o botão para seguir`);
+    if (m.id === 'nand') { await p.avaliar(`location.hash = '#/xor'`); await espera(150); conferir(await texto('#tarefa-seguir') === 'Voltar à missão', 'sair do componente oferece a volta'); await p.clicar('#tarefa-seguir'); await espera(200); await por({ A: 0, B: 0 }); }
+    await p.clicar(seguir); await espera(400);
+  }
+  conferir((await texto('#progresso-texto')).startsWith('13 de 13') && !(await p.avaliar(`document.getElementById('completa').hidden`)), 'trilha completa registrada', await texto('#progresso-texto'));
+  await salvar(p, 'trilha-completa', true);
+  await p.clicar('#zerar'); await p.clicar('#zerar'); conferir(await texto('#progresso-texto') === '13 missões curtas', 'recomeçar pede confirmação e zera');
+  await p.abrir(`${base}combinacionais/index.html#/and`); await p.clicar('#desafio-botao');
+  conferir((await texto('#tarefa-numero')).startsWith('Tarefa 1'), 'fora da trilha, o desafio comum continua igual');
+  const c = await nav.novaPagina(TELAS.celular); await c.abrir(`${base}${MISSOES[10].pagina}/index.html?missao=escrever-ler#/ler-escrever`); await salvar(c, 'missao-celular');
+  const f = await nav.novaPagina(TELAS.notebook); await f.abrir(`${pathToFileURL(join(SITE, 'index.html'))}`); await f.clicar('#abrir-trilha'); await espera(300); await f.clicar('#continuar'); await espera(400);
+  conferir(await f.avaliar(`document.getElementById('tarefa-numero').textContent`) === 'Missão 1 de 13' && !f.erros.length, 'trilha funciona por file://', f.erros.join());
+  await p.avaliar(`localStorage.removeItem('lad.trilha')`);
+  await p.abrir(`${base}sequenciais/index.html?missao=contador#/contador-crescente`); await p.clicar('#tabela tbody tr:nth-child(16)'); await por({ CK: 0 }); await chave('CK');
+  conferir((await texto('#tarefa-retorno')).startsWith('Certo') && !(await p.avaliar(`document.getElementById('tarefa-seguir').hidden`)), 'missão do contador aceita começar pela linha 15 da tabela', await texto('#tarefa-retorno'));
+  await p.abrir(`${base}memoria/index.html?missao=escrever-ler#/ler-escrever`); await p.avaliar(`(() => { const s = document.getElementById('exemplo'); s.value = 'mensagem'; s.onchange({ target: s }); })()`);
+  await digitar('endereco', 5); await p.clicar('[data-op=READ]'); await operar();
+  conferir((await texto('#tarefa-retorno')).includes('Escrever'), 'missão da memória exige uma escrita do aluno', await texto('#tarefa-retorno'));
+  await p.abrir(`${base}combinacionais/index.html?missao=and#/and`); await por({ A: 1, B: 1 }); await chave('A');
+  conferir(!(await p.avaliar(`document.getElementById('tarefa-seguir').hidden`)), 'explorar depois do acerto mantém “Próxima missão”');
+  conferir(!p.erros.length, 'trilha sem erros no console', p.erros.join(' | '));
 }
 async function interacoesMemoria() {
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -396,6 +463,7 @@ async function interacoesCombinacionais() {
 }
 
 try {
+  if (PAGINA === 'aprender') await trilha(); else {
   // As telas são conferidas ao mesmo tempo, cada uma em sua página.
   await Promise.all(Object.entries(TELAS).map(async ([nome, tela]) => {
     const p = await nav.novaPagina(tela);
@@ -454,6 +522,7 @@ try {
   }));
 
   await Promise.all([zoom(), MEM ? interacoesMemoria() : SEQ ? interacoesSequenciais() : interacoesCombinacionais()]);
+  }
 } finally {
   await nav.fechar();
   servidor.close();

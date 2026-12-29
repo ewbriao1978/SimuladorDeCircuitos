@@ -1,4 +1,5 @@
 // O que as páginas de laboratório têm em comum: menu de componentes e desafio.
+import { MISSOES, urlMissao, seguinte, concluir, lerProgresso } from '../aprender/trilha.js';
 export const el = (id) => document.getElementById(id);
 export const quadroEstreito = () => el('quadro').offsetWidth < 600; // largura real: depende da tela e do tamanho da fonte
 export const TITULOS_TEXTOS = ['O que é?', 'Para que serve?', 'Como funciona?', 'Como é construído?', 'Exemplo prático', 'Exercício sugerido'];
@@ -33,8 +34,37 @@ export function mostrarCircuito() {
   if (top < 0 || top > innerHeight * 0.4) palco.scrollIntoView({ block: 'start' });
 }
 
+// ---------- missão da trilha: ?missao=<id> ----------
+const missao = typeof location === 'undefined' ? null : MISSOES.find((m) => m.pagina !== 'aprender' && m.id === new URLSearchParams(location.search).get('missao')) ?? null;
+export const emMissao = (ficha) => missao?.ficha === ficha.id;
+/** Tarefas da ficha; durante uma missão da trilha, só a dela. */
+export const desafioDe = (ficha) => (emMissao(ficha) ? [{ ...ficha.desafio[missao.etapa], ...(missao.erro ? { erro: missao.erro } : {}) }] : ficha.desafio);
+/** Ajusta a faixa da tarefa quando ela pertence à trilha. */
+function mostrarMissao(etapa, acertou) {
+  const aqui = decodeURIComponent(location.hash).replace(/^#\/?/, '').split(/[/?]/)[0] === missao.ficha, prox = seguinte(missao);
+  if (etapa >= 0 && aqui && acertou) concluir(missao);
+  if (etapa >= 0 && !aqui) return; // desafio próprio de outro componente
+  el('tarefa').hidden = false;
+  el('tarefa').classList.toggle('certa', aqui && !!acertou);
+  el('tarefa-numero').textContent = `Missão ${MISSOES.indexOf(missao) + 1} de ${MISSOES.length}`;
+  el('tarefa-encerrar').textContent = 'Ver a trilha';
+  el('tarefa-encerrar').onclick = () => { location.href = '../aprender/index.html'; };
+  if (!aqui) {
+    el('tarefa-pedido').textContent = missao.titulo; el('tarefa-retorno').textContent = 'Você está vendo outro componente.';
+    el('tarefa-seguir').hidden = false; el('tarefa-seguir').textContent = 'Voltar à missão'; el('tarefa-seguir').onclick = () => { location.href = urlMissao(missao); };
+    return;
+  }
+  el('tarefa-seguir').hidden = !acertou && !lerProgresso().has(missao.id); // concluída, continua à mão enquanto o aluno explora
+  el('tarefa-seguir').textContent = prox ? 'Próxima missão →' : 'Concluir a trilha →';
+  el('tarefa-seguir').onclick = () => { location.href = prox ? urlMissao(prox) : '../aprender/index.html'; };
+}
+
 /** Mostra as tarefas e o retorno. `preparar(i)` inicia a tarefa i; etapa -1 = ainda não começou. */
-export function mostrarDesafio({ passos, etapa, acertou, retorno, preparar, encerrar }) {
+export function mostrarDesafio(dados) {
+  mostrarTarefa(dados);
+  if (missao) mostrarMissao(dados.etapa, dados.acertou);
+}
+function mostrarTarefa({ passos, etapa, acertou, retorno, preparar, encerrar }) {
   el('desafio-passos').innerHTML = passos.map((p, i) => `<li class="${i < etapa || (i === etapa && acertou) ? 'feito' : i === etapa ? 'agora' : ''}"></li>`).join('');
   passos.forEach((p, i) => { el('desafio-passos').children[i].textContent = p.pedido; });
   if (el('desafio-retorno').textContent !== retorno) el('desafio-retorno').textContent = retorno;
@@ -50,6 +80,7 @@ export function mostrarDesafio({ passos, etapa, acertou, retorno, preparar, ence
   el('tarefa-numero').textContent = `Tarefa ${etapa + 1} de ${passos.length}`;
   el('tarefa-pedido').textContent = passos[etapa].pedido;
   el('tarefa-retorno').textContent = retorno;
+  el('tarefa-seguir').textContent = 'Próxima tarefa'; el('tarefa-encerrar').textContent = 'Encerrar';
   el('tarefa-seguir').hidden = !acertou || ultimo;
   el('tarefa-seguir').onclick = seguir;
   el('tarefa-encerrar').onclick = encerrar;

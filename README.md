@@ -17,6 +17,12 @@ O aluno muda uma entrada e vê o sinal percorrer o circuito, da porta lógica at
 | **Circuitos sequenciais** | latches, flip-flops por dentro, clock, diagrama temporal, registradores e contadores | pronto |
 | **Memória digital** | leitura e escrita passo a passo, decodificador, matriz de células, SRAM e DRAM | pronto |
 
+## Aprenda experimentando
+
+Uma trilha de 13 missões curtas, da porta AND à memória, pensada para o primeiro contato com a disciplina. Cada missão abre o circuito preparado, corrige na hora e explica o erro. O progresso fica guardado no navegador do aluno.
+
+![Trilha de missões](docs/imagens/trilha.png)
+
 ## Usar
 
 Abra o [endereço online](https://ewbriao1978.github.io/SimuladorDeCircuitos/). Para usar sem internet, baixe o repositório (**Code → Download ZIP**), extraia e abra **`site/index.html`** com dois cliques.

@@ -47,22 +47,25 @@ export function quadrosDe(m, regs, { op, endereco, dado }) {
 /** Uma memória em uso: operação em andamento, registradores e desfazer. */
 export function criarUso(memoria) {
   const u = {
-    memoria, regs: { mar: 0, mdr: 0 }, op: null, quadros: null, i: 0, copia: null,
+    memoria, regs: { mar: 0, mdr: 0 }, op: null, quadros: null, i: 0, copia: null, escritos: new Set(),
     get quadro() { return u.quadros ? u.quadros[u.i] : { ...REPOUSO, ...u.regs, dados: u.memoria.dados }; },
     get emAndamento() { return !!u.quadros && u.i < PASSOS; },
     get concluida() { return !!u.quadros && u.i === PASSOS ? u.op : null; },
+    /** O usuário gravou neste endereço desde a última troca de conteúdo? */
+    escreveu: (e) => u.escritos.has(e) || (u.concluida?.op === 'WRITE' && u.op.endereco === e),
     iniciar(op) { u.fechar(); u.quadros = quadrosDe(u.memoria, u.regs, op); u.op = { ...op }; u.i = 0; return u; },
     irPara(i) { if (u.quadros) u.i = Math.min(PASSOS, Math.max(0, i)); return u; },
     /** Encerra: concluída, vale o resultado; no meio, a operação é cancelada e nada muda. */
     fechar() {
       const cancelou = u.emAndamento && u.i > 0;
+      if (u.concluida?.op === 'WRITE') u.escritos.add(u.op.endereco);
       if (u.concluida) { const q = u.quadro; u.memoria = { ...u.memoria, dados: q.dados }; u.regs = { mar: q.mar, mdr: q.mdr }; }
       u.quadros = null; u.op = null; u.i = 0;
       return cancelou;
     },
     /** Troca a memória inteira (limpar, exemplo, capacidade), guardando a anterior. */
-    trocar(nova) { u.fechar(); u.copia = { memoria: u.memoria, regs: u.regs }; u.memoria = nova; u.regs = { mar: 0, mdr: 0 }; return u; },
-    desfazer() { if (!u.copia) return false; u.fechar(); u.memoria = u.copia.memoria; u.regs = u.copia.regs; u.copia = null; return true; },
+    trocar(nova) { u.fechar(); u.escritos.clear(); u.copia = { memoria: u.memoria, regs: u.regs }; u.memoria = nova; u.regs = { mar: 0, mdr: 0 }; return u; },
+    desfazer() { if (!u.copia) return false; u.fechar(); u.escritos.clear(); u.memoria = u.copia.memoria; u.regs = u.copia.regs; u.copia = null; return true; },
   };
   return u;
 }

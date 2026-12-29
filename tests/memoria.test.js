@@ -122,6 +122,14 @@ test('Desafios: aceitam a solução, recusam a resposta errada e não começam r
   } }
 });
 
+test('Escritas do usuário: contam só WRITE concluído, e trocar o conteúdo zera', () => {
+  const u = criarUso(criarMemoria(16, 8));
+  u.iniciar({ op: 'WRITE', endereco: 5, dado: 9 }).irPara(3); assert.ok(!u.escreveu(5)); u.fechar(); assert.ok(!u.escreveu(5));
+  u.iniciar({ op: 'WRITE', endereco: 5, dado: 9 }).irPara(PASSOS); assert.ok(u.escreveu(5)); u.irPara(2); assert.ok(!u.escreveu(5));
+  u.irPara(PASSOS); u.iniciar({ op: 'READ', endereco: 5 }); assert.ok(u.escreveu(5) && !u.escreveu(4));
+  u.trocar(criarMemoria(16, 8, [1, 2, 3, 4, 5, 6])); assert.ok(!u.escreveu(5));
+});
+
 test('Desenho da matriz: mostra os valores da memória em todas as capacidades', () => {
   for (const posicoes of LIMITES.posicoes) for (const bits of [1, 4, 8, 16]) for (const estreito of [false, true]) for (const dentro of [false, true]) {
     const endereco = posicoes - 1, m = criarMemoria(posicoes, bits, Array.from({ length: posicoes }, (_, i) => i * 37));

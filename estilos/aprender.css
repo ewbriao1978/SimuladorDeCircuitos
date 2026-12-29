@@ -1,0 +1,32 @@
+/* Trilha de missões e atividades. */
+.abertura { padding: clamp(1.2rem, 3.5vw, 2.6rem) clamp(.75rem, 4vw, 3.5rem) 1.2rem; max-width: 60rem; }
+.abertura h1 { font-size: min(clamp(1.7rem, 3.6vw, 2.8rem), 10.5vw); letter-spacing: -.03em; }
+.abertura p { margin-top: .7rem; font-size: 1.08rem; max-width: 58ch; }
+.andamento { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; margin-top: 1rem; font-weight: 600; }
+progress { appearance: none; -webkit-appearance: none; flex: 1 1 10rem; max-width: 24rem; height: .7rem; border: 0; border-radius: 6px; background: var(--linha); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--linha); } progress::-webkit-progress-value { background: var(--ok); } progress::-moz-progress-bar { background: var(--ok); }
+.botoes { display: flex; flex-wrap: wrap; gap: .6rem; } .botoes :is(.botao, button) { white-space: normal; }
+.niveis { display: grid; gap: .9rem; padding: 0 clamp(.5rem, 4vw, 3.5rem); grid-template-columns: repeat(auto-fit, minmax(min(100%, 27rem), 1fr)); }
+.nivel { padding: 1rem; } .nivel h2 { font-size: 1.2rem; } .nivel > p { color: var(--suave); }
+.nivel ol { list-style: none; margin: .7rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.nivel a { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto; align-items: center; gap: .2rem .7rem; padding: .55rem .7rem; border: 1px solid var(--linha); border-radius: 8px; text-decoration: none; min-height: 44px; }
+.nivel a:hover { border-color: var(--tinta); } .nivel a.atual { border: 2px solid var(--tinta); }
+.nivel a strong { display: block; } .nivel a span { color: var(--suave); font-size: .92rem; } .nivel a strong { color: var(--tinta); font-size: 1rem; }
+.nivel small { color: var(--suave); font-size: .8rem; } .feita small { color: var(--ok); font-weight: 600; }
+.ordem { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--painel2); font-family: var(--mono); }
+.atual .ordem { background: var(--tinta); color: var(--painel); } .feita .ordem { color: var(--ok); }
+.nota-trilha { padding: 1rem clamp(.75rem, 4vw, 3.5rem); color: var(--suave); font-size: .9rem; }
+
+.atividade { margin: .75rem auto; padding: clamp(1rem, 2.5vw, 2rem); width: min(72rem, calc(100% - 1rem)); }
+.atividade h1 { font-size: 1.6rem; } .numero { color: var(--suave); font-weight: 600; } #resumo { color: var(--suave); }
+#area { margin: 1rem 0; }
+.xor { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(16rem, 1fr); gap: 1.2rem; }
+.xor .quadro { margin: 0; min-height: 0; aspect-ratio: var(--larg, 2) / var(--alt, 1); max-height: 62svh; width: 100%; }
+.escolhas { display: grid; gap: .5rem; margin-bottom: .8rem; } .escolhas label { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-weight: 600; font-size: .92rem; }
+.xor #dica { margin-top: .8rem; } .nota { font-size: .92rem; color: var(--suave); margin-top: .5rem; min-height: 3em; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pergunta { font-size: 1.25rem; max-width: 46ch; } .respostas { display: grid; grid-template-columns: repeat(8, minmax(44px, 4rem)); gap: .5rem; margin: 1rem 0; }
+.respostas button { font: 700 1.3rem var(--mono); min-height: 3.4rem; padding: 0; } .respostas [aria-pressed="true"] { background: var(--tinta); color: var(--painel); }
+.atividade .retorno { font-size: 1.05rem; padding: .7rem .9rem; border-left: 4px solid var(--tinta); background: var(--painel2); border-radius: 6px; min-height: 0; }
+.atividade .retorno.certo { border-color: var(--ok); color: var(--ok); font-weight: 600; }
+@container (max-width: 47.5rem) { .xor { grid-template-columns: minmax(0, 1fr); } .respostas { grid-template-columns: repeat(4, 1fr); } .nivel a { grid-template-columns: 2.2rem minmax(0, 1fr); } .nivel small { grid-column: 2; } }

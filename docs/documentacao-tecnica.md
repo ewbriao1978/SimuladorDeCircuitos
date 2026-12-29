@@ -31,6 +31,10 @@ HTML, CSS e JavaScript puros, sem dependências, sem servidor e sem requisiçõe
 - **Memória endereçada:** é um modelo de comportamento, e não portas: 256 × 16 células seriam lentas e ilegíveis. `quadrosDe` devolve o estado antes da operação e depois de cada um dos cinco passos; avançar e voltar é trocar de quadro. Uma operação interrompida não muda nada. Só a célula de 1 bit é simulada porta a porta; o buffer de saída, que tem o estado Z, é calculado à parte.
 - **Conteúdo da memória:** fica em `sessionStorage` (`lad.memoria`), para sobreviver à troca de página na mesma aba.
 
+## Trilha "Aprenda experimentando"
+
+`src/aprender/trilha.js` lista as missões. Uma missão de laboratório aponta para a tarefa `etapa` do desafio de uma ficha e pode trazer `erro(v)`, a explicação da tentativa atual; o endereço leva `?missao=<id>`. As duas atividades próprias ficam em `atividades.js`. Para criar uma missão, acrescente-a à lista e, em `tools/verificar-site.mjs`, uma tentativa errada e a solução: a verificação percorre a trilha inteira. O progresso fica em `localStorage`, na chave `lad.trilha`.
+
 ## Desenho
 
 - `desenho-matriz.js` desenha a memória por fora e por dentro, com uma geometria para telas estreitas e outra para largas, sempre com 8 linhas em volta do endereço escolhido; `desenho-celulas.js`, as células.
@@ -74,3 +78,26 @@ Nos sequenciais, a ficha vai para `latches.js` ou `registradores.js` e tem tamb�
 - No Chrome, em quatro tamanhos de tela e com fonte a 100% e 175%: cortes, área de toque, teclado, apresentação, `iframe` e `file://`.
 
 Ainda não houve testes em Firefox, Safari nem em aparelhos reais.
+
+## Integrar ao TeachingHub
+
+```bash
+node tools/build.mjs
+node tools/publicar-teaching-hub.mjs /caminho/do/teaching-hub
+```
+
+O script copia `site/` para `docs/OC/laboratorio-arquitetura-digital/` e acrescenta, só na cópia, o botão que volta à disciplina. Ele não faz commit. Os cartões ficam em `data/disciplines.js`, no portal. As páginas são independentes: não usam CSS nem JavaScript do portal, e as chaves de armazenamento começam por `lad.`. Em outro site, use os endereços diretos ou um `iframe` com `?embed=1`.
+
+## Limitações
+
+- Valores lógicos, sem tensões, correntes, consumo ou tempos reais de propagação, preparação e retenção.
+- Transistores como chaves ideais. A carga da DRAM cai em um ritmo ilustrativo.
+- O aluno escolhe portas em uma montagem fixa (missão da XOR), mas ainda não desenha circuitos livremente.
+- Progresso e preferências ficam só no navegador.
+
+## Referências conceituais
+
+- WEBER, Raul Fernando. *Fundamentos de arquitetura de computadores*. 4. ed. Porto Alegre: Bookman, 2012.
+- TANENBAUM, Andrew S.; AUSTIN, Todd. *Organização estruturada de computadores*. 6. ed. São Paulo: Pearson Prentice Hall, 2013.
+- MONTEIRO, Mário A. *Introdução à organização de computadores*. 5. ed. Rio de Janeiro: LTC, 2007.
+- Notas de aula e slides de circuitos combinacionais e sequenciais da disciplina, no TeachingHub.

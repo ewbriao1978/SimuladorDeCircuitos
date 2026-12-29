@@ -9,6 +9,14 @@ Autor: Prof. Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande
 3. Clique ou toque nos quadrados: são as **entradas**. Os círculos são as **saídas**.
 4. Leia a frase abaixo do desenho. Ela explica a situação atual e muda a cada clique.
 
+## A trilha: comece por aqui
+
+Na página inicial, **Aprenda experimentando** leva a 13 missões curtas, em quatro etapas: decidir, calcular e escolher, lembrar, guardar e buscar.
+
+- A tarefa aparece acima do circuito. Ao acertar, **Próxima missão** leva adiante.
+- Se errar, leia a explicação: ela descreve o que o seu circuito fez agora.
+- Você pode parar e continuar depois, no mesmo navegador, ou escolher qualquer missão.
+
 ## O que cada parte mostra
 
 | Na tela | Significado |

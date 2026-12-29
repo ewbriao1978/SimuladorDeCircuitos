@@ -11,7 +11,7 @@ import { desenharCircuito, pintarCircuito, ligarEntradas } from '../ui/desenho.j
 import { desenhoMemoria, valoresMemoria, janelaDe } from '../ui/desenho-matriz.js';
 import { desenhoCelula, desenhoPar } from '../ui/desenho-celulas.js';
 import { zoomDoCircuito } from '../ui/zoom.js';
-import { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, mostrarDesafio } from '../ui/comum.js';
+import { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, mostrarDesafio, desafioDe, emMissao } from '../ui/comum.js';
 import { NOMES_PASSOS, PARTES, frasePasso, fraseCelula, frasePar } from './textos.js';
 
 const PRONTAS = [[16, 8], [32, 8], [64, 8], [128, 8], [256, 8], [16, 16], [32, 16], [64, 16]];
@@ -185,10 +185,10 @@ function atualizar(animar = true) {
   if (t.cena === 'par') atualizarPar(svg);
   estado.valores = v;
 
-  const atual = t.desafio[estado.etapa];
+  const atual = desafioDe(t)[estado.etapa];
   if (atual && estado.mexeu && !estado.feito) estado.feito = !!atual.certo({ uso, par: estado.par, v, parado: !estado.relogio });
-  mostrarDesafio({ passos: t.desafio, etapa: estado.etapa, acertou: estado.feito, preparar: prepararEtapa, encerrar: () => { Object.assign(estado, { etapa: -1, feito: false }); atualizar(false); },
-    retorno: !atual ? 'A simulação é preparada para cada tarefa, e a resposta aparece na hora.' : estado.feito ? `Certo! ${atual.acerto}` : estado.mexeu && !uso.emAndamento ? `Ainda falta. Dica: ${atual.dica}` : 'Use os comandos da simulação para tentar.' });
+  mostrarDesafio({ passos: desafioDe(t), etapa: estado.etapa, acertou: estado.feito, preparar: prepararEtapa, encerrar: () => { Object.assign(estado, { etapa: -1, feito: false }); atualizar(false); },
+    retorno: !atual ? 'A simulação é preparada para cada tarefa, e a resposta aparece na hora.' : estado.feito ? `Certo! ${atual.acerto}` : estado.mexeu && !uso.emAndamento ? atual.erro?.({ uso, par: estado.par, v }) ?? `Ainda falta. Dica: ${atual.dica}` : 'Use os comandos da simulação para tentar.' });
   gravarEndereco();
 }
 const marcar = (tr, sim) => { tr.classList.toggle('atual', sim); tr.toggleAttribute('aria-current', sim); };
@@ -315,7 +315,8 @@ function carregar(id) {
   estado.exemplo = id;
 }
 function prepararEtapa(etapa) {
-  const { t } = estado, { cena } = t.desafio[etapa];
+  const { t } = estado, { cena } = desafioDe(t)[etapa];
+  const haviaDados = uso.quadro.dados.some((x) => x);
   parar();
   Object.assign(estado, { etapa, feito: false });
   if (t.cena === 'memoria') { Object.assign(estado, { endereco: 0, dado: 0 }); trocarMemoria(criarMemoria(16, 8, cena.dados), 'A memória foi preparada para a tarefa.'); }
@@ -323,7 +324,7 @@ function prepararEtapa(etapa) {
   else estado.par = criarPar();
   estado.mexeu = false;
   montar();
-  if (t.cena === 'memoria') el('aviso').hidden = false;
+  if (t.cena === 'memoria') el('aviso').hidden = !haviaDados; // só há o que desfazer se algo foi trocado
 }
 function mudarCelula(novas) { estado.mexeu = true; estado.celula.mudar(novas); atualizar(); }
 function agirPar(nome) {
@@ -408,7 +409,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' && !el('passo-avancar').disabled) el('passo-avancar').click();
   if (e.key === 'ArrowLeft' && !el('passo-voltar').disabled) el('passo-voltar').click();
 });
-el('celula-reiniciar').onclick = () => { const p = estado.t.desafio[estado.etapa]; if (p) return prepararEtapa(estado.etapa); novaCelula({ Linha: 0, Dado: 0, Escrever: 0 }, 0); atualizar(false); };
+el('celula-reiniciar').onclick = () => { const p = desafioDe(estado.t)[estado.etapa]; if (p) return prepararEtapa(estado.etapa); novaCelula({ Linha: 0, Dado: 0, Escrever: 0 }, 0); atualizar(false); };
 document.querySelectorAll('[data-par]').forEach((b) => { b.onclick = () => agirPar(b.dataset.par); });
 el('tempo-passa').onclick = () => {
   if (estado.relogio) { parar(); return atualizar(false); }
@@ -416,7 +417,7 @@ el('tempo-passa').onclick = () => {
 };
 el('refresh-auto').onclick = () => { estado.par.automatico = !estado.par.automatico; atualizar(false); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && estado.relogio) { parar(); if (estado.t.cena === 'memoria') mostrarCampos(); atualizar(false); } });
-function abrirEndereco() { parar(); uso.fechar(); lerEndereco(); Object.assign(estado, { etapa: -1, mexeu: false, feito: false }); el('aviso').hidden = true; montar(); }
+function abrirEndereco() { parar(); uso.fechar(); lerEndereco(); Object.assign(estado, { etapa: -1, mexeu: false, feito: false }); el('aviso').hidden = true; montar(); if (emMissao(estado.t)) prepararEtapa(0); }
 window.addEventListener('hashchange', abrirEndereco);
 
 iniciarAparencia();

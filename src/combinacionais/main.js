@@ -8,7 +8,7 @@ import { dispor } from '../ui/disposicao.js';
 import { explicarPorta, explicarCmos } from './explicacao.js';
 import { htmlTabela, tabelaCompleta } from './tabela.js';
 import { zoomDoCircuito } from '../ui/zoom.js';
-import { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio } from '../ui/comum.js';
+import { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio, desafioDe, emMissao } from '../ui/comum.js';
 
 const estado = { ficha: null, visao: 'porta', entradas: {}, anteriores: {}, desenho: null, etapa: -1, mexeu: false };
 const INICIAL = 'nand';
@@ -127,18 +127,21 @@ function abrirBloco(id) {
 
 // ---------- desafio ----------
 function prepararEtapa(etapa) {
-  const { ficha } = estado, passo = ficha.desafio[etapa];
+  const { ficha } = estado, passo = desafioDe(ficha)[etapa];
   ficha.circuito.entradas.forEach((e, i) => { estado.entradas[e] = passo.inicial[i]; });
   Object.assign(estado, { etapa, mexeu: false, visao: passo.visao ?? 'porta' });
   montar();
 }
 function avaliarDesafio(valores, cmos) {
-  const { ficha, etapa } = estado, passos = ficha.desafio, atual = passos[etapa];
+  const { ficha, etapa } = estado, passos = desafioDe(ficha), atual = passos[etapa];
   const acertou = !!atual && estado.mexeu && !!atual.certo(valores, cmos);
   mostrarDesafio({ passos, etapa, acertou, preparar: prepararEtapa, encerrar: () => { estado.etapa = -1; atualizar(); },
     retorno: !atual ? 'Mexa nas entradas e veja a resposta na hora.'
       : acertou ? `Certo! ${atual.acerto}` : estado.mexeu ? atual.erro?.(valores, cmos) ?? `Ainda não. ${atual.dica}` : 'Clique nas entradas do circuito para tentar.' });
 }
+
+/** Durante uma missão da trilha, o componente já abre com a tarefa preparada. */
+function abrirFicha() { montar(); if (emMissao(estado.ficha)) prepararEtapa(0); }
 
 // ---------- eventos ----------
 el('abas').addEventListener('click', (e) => { const v = e.target.closest('button')?.dataset.visao; if (v) trocarVisao(v); });
@@ -163,11 +166,11 @@ document.addEventListener('keydown', (e) => {
   const nome = estado.ficha.circuito.entradas.find((n) => n === e.key.toUpperCase());
   if (nome) alternarEntrada(nome);
 });
-window.addEventListener('hashchange', () => { Object.assign(estado, lerEndereco(), { etapa: -1, mexeu: false }); montar(); });
+window.addEventListener('hashchange', () => { Object.assign(estado, lerEndereco(), { etapa: -1, mexeu: false }); abrirFicha(); });
 
 iniciarAparencia();
 iniciarApresentacao();
 montarMenu(CATALOGO);
 Object.assign(estado, lerEndereco());
-montar();
+abrirFicha();
 new ResizeObserver(() => { if (quadroEstreito() !== estado.estreito) montar(); }).observe(el('quadro'));

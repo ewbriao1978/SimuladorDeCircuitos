@@ -43,9 +43,21 @@ O endereço da página acompanha o que está na tela: copie-o para guardar uma s
 
 `Q` é o valor guardado, em decimal.
 
+| Para mostrar, na memória | Endereço |
+| --- | --- |
+| Memória vazia, pronta para guardar 5 no endereço 3 | `memoria/index.html#/ler-escrever?n=16&bits=8&e=3&d=5` |
+| Mensagem em ASCII, em hexadecimal | `memoria/index.html#/ler-escrever?ex=mensagem&base=hex&op=ler&e=0` |
+| Programa do Neander: instruções e dados juntos | `memoria/index.html#/ler-escrever?ex=programa&base=hex&op=ler&e=0` |
+| Um desenho feito de bits | `memoria/index.html#/por-dentro?ex=desenho` |
+| 256 posições: 8 bits de endereço | `memoria/index.html#/por-dentro?n=256&bits=8&e=200&op=ler` |
+| Célula guardando 1, fora da linha | `memoria/index.html#/celula?Linha=0&Dado=0&Escrever=0&Q=1` |
+| SRAM e DRAM | `memoria/index.html#/sram-dram` |
+
+`n` é o número de posições; `e`, o endereço; `d`, o dado; `ex`, o conteúdo pronto. O endereço da página não guarda o que foi escrito à mão, que vale só na aba aberta. Por isso, o link da memória vazia só a mostra vazia em uma aba nova; em uma aba já usada, clique em **Limpar**.
+
 Para inserir em outra página por `iframe`, use `combinacionais/index.html?embed=1#/nand`: o cabeçalho e o rodapé ficam ocultos.
 
-## Cinco roteiros
+## Seis roteiros
 
 ### 1. Da porta ao transistor
 1. NOT por dentro: um P, um N, e só um conduz.
@@ -82,6 +94,14 @@ Para inserir em outra página por `iframe`, use `combinacionais/index.html?embed
 4. Contador crescente: compare as frequências de Q0 a Q3 no diagrama temporal.
 5. Módulo 10 e módulo 6: os dígitos de um relógio.
 
+### 6. Ler e escrever na memória
+1. Escreva 5 no endereço 3 e leia de volta. O que mudou na leitura?
+2. **Passo a passo**: em que momento o conteúdo muda? Volte um passo e confira.
+3. **Por dentro**: quantas linhas ficam em 1? Compare com o decodificador 2:4.
+4. Mude de 16 para 32 posições: quantos bits o endereço ganhou?
+5. **Célula**: por que a saída precisa do estado Z?
+6. **SRAM × DRAM**: grave 1, deixe passar 80 ms e leia. Repita com o refresh automático.
+
 ## Convenções
 
 - Símbolos de porta no formato distintivo (ANSI). `A'` indica A negado.
@@ -96,6 +116,8 @@ Para inserir em outra página por `iframe`, use `combinacionais/index.html?embed
 - No subtrator, `Cout = 1` significa que **não** houve empréstimo.
 
 ## Simplificações a comentar com a turma
+
+Na memória, a matriz usa a célula lógica dos slides, com latch D, e não uma célula SRAM ou DRAM real. Há um só decodificador; memórias grandes dividem o endereço em linha e coluna. O MDR é o MBR dos slides e o RDM do Neander. A carga da DRAM cai 13% a cada 16 ms por escolha didática; o intervalo de 64 ms entre refreshes é o valor típico. A comparação de custo e velocidade é qualitativa.
 
 Nos sequenciais, a simulação começa com Q = 0; no circuito real, o valor ao ligar é imprevisível. Não há tempos de preparação e de retenção. SR, JK e T capturam mudanças feitas com CK = 1: isso é próprio do mestre-escravo, e o segundo desafio do JK explora o efeito.
 

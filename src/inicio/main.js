@@ -21,6 +21,6 @@ function atualizarAmostra() {
 amostra.innerHTML = desenharCircuito(NAND.desenho, { titulo: 'Porta NAND interativa' });
 ligarEntradas(amostra.firstElementChild, (n) => { entradas[n] = entradas[n] ? 0 : 1; atualizarAmostra(); });
 document.getElementById('amostra-memoria').innerHTML = Array.from({ length: 40 }, (_, i) =>
-  `<rect class="celula" x="${20 + (i % 8) * 33}" y="${20 + Math.floor(i / 8) * 41}" width="29" height="35" rx="3"/>`).join('');
+  `<rect class="celula${[1, 6, 8, 9, 11, 14, 17, 20, 21, 27, 28, 32, 34, 39].includes(i) ? ' um' : ''}" x="${20 + (i % 8) * 33}" y="${20 + Math.floor(i / 8) * 41}" width="29" height="35" rx="3"/>`).join('');
 iniciarAparencia();
 atualizarAmostra();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Abre site/ no Chrome e confere interação, layout, temas, file:// e iframe.
-// Uso: node tools/verificar-site.mjs combinacionais|sequenciais [pasta-para-capturas]
+// Uso: node tools/verificar-site.mjs combinacionais|sequenciais|memoria [pasta-para-capturas]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, extname, normalize } from 'node:path';
@@ -9,7 +9,7 @@ import { abrirNavegador } from './navegador.mjs';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..', 'site');
 const PAGINA = process.argv[2], PASTA = process.argv[3];
-if (!['combinacionais', 'sequenciais'].includes(PAGINA)) { console.error('Informe a página: combinacionais ou sequenciais'); process.exit(2); }
+if (!['combinacionais', 'sequenciais', 'memoria'].includes(PAGINA)) { console.error('Informe a página: combinacionais, sequenciais ou memoria'); process.exit(2); }
 if (PASTA) mkdirSync(PASTA, { recursive: true });
 
 // Serve em subdiretório, como o GitHub Pages.
@@ -30,7 +30,7 @@ let falhas = 0;
 const conferir = (ok, nome, extra = '') => { if (!ok) falhas++; console.log(`${ok ? '✓' : '✗'} ${nome}${ok ? '' : ` ${extra}`}`); };
 const TELAS = { celular: { largura: 360, altura: 740, toque: true }, tablet: { largura: 768, altura: 1024, toque: true }, notebook: { largura: 1366, altura: 768 }, tv: { largura: 1920, altura: 1080 } };
 const SAIDA = `document.querySelector('.terminal[data-net="S"] .valor').textContent`;
-const LAB = `${PAGINA}/index.html`, SEQ = PAGINA === 'sequenciais';
+const LAB = `${PAGINA}/index.html`, SEQ = PAGINA === 'sequenciais', MEM = PAGINA === 'memoria';
 const nav = await abrirNavegador();
 const salvar = async (p, nome, inteira) => { if (PASTA) writeFileSync(join(PASTA, `${nome}.png`), await p.capturar(inteira)); };
 
@@ -133,9 +133,100 @@ async function interacoesSequenciais() {
   conferir(await f.avaliar(`!!document.querySelector('.bloco, .terminal')`) && !f.erros.length, 'funciona por file://, do início ao laboratório', f.erros.join());
   conferir(p.erros.length + tv.erros.length + cel.erros.length === 0, 'interações sem erros no console', [...p.erros, ...tv.erros, ...cel.erros].join(' | '));
 }
+async function interacoesMemoria() {
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const p = await nav.novaPagina(TELAS.notebook), ir = (h) => p.abrir(`${base}${LAB}#/${h}`);
+  const texto = (s) => p.avaliar(`document.querySelector('${s}').textContent`);
+  const linha = (i) => texto(`#tabela [data-linha="${i}"] td:last-child span`);
+  const digitar = (id, v) => p.avaliar(`(() => { const e = document.getElementById('${id}'); e.value = '${v}'; e.oninput(); })()`);
+  const avancar = async (n) => { for (let i = 0; i < n; i++) await p.clicar('#passo-avancar'); };
+  const mudar = (id, v) => p.avaliar(`(() => { const s = document.getElementById('${id}'); s.value = '${v}'; s.onchange({ target: s }); })()`);
+
+  await ir('ler-escrever');
+  await digitar('endereco', '5'); await digitar('dado', '77'); await avancar(3);
+  conferir(await linha(5) === '00000000', 'até a linha ser ligada, nada foi gravado');
+  await avancar(1); conferir(await linha(5) === '01001101', 'WRITE = 1 grava 77 na posição 5', await linha(5));
+  await p.clicar('#passo-voltar'); conferir(await linha(5) === '00000000', 'voltar desfaz a gravação');
+  await avancar(2); await p.clicar('[data-op=READ]'); await p.clicar('#executar'); await espera(5200);
+  conferir((await texto('#leitura')).includes('01001101') && await linha(5) === '01001101' && await texto('#executar') === '▶ Ler', 'Ler sozinho até o fim, sem mudar a memória', await texto('#leitura'));
+  await p.clicar('#tabela [data-linha="9"]'); conferir(await p.avaliar(`document.getElementById('endereco').value`) === '9', 'linha da tabela escolhe o endereço');
+  await p.clicar('[data-op=WRITE]'); await digitar('dado', '300');
+  conferir((await texto('#dado-nota')).includes('maior valor é 255') && await p.avaliar(`document.getElementById('executar').disabled && document.getElementById('passo-avancar').disabled`), 'dado grande demais é explicado e não grava');
+  await p.clicar('#dado-bits [data-bit="0"]'); conferir(!(await p.avaliar(`document.getElementById('executar').disabled`)), 'clicar em um bit corrige o campo');
+  await digitar('dado', '1'); await avancar(2); await digitar('dado', '2');
+  conferir((await texto('#leitura')).includes('cancelada') && await linha(9) === '00000000', 'mudar o dado no meio cancela a operação');
+  await avancar(2); await p.clicar('#menu-itens [data-id="por-dentro"]'); await espera(150);
+  conferir(await linha(5) === '01001101', 'trocar de tópico mantém o conteúdo');
+  await p.clicar('[data-bloco=decodificador]'); await espera(500);
+  conferir((await p.avaliar('location.href')).includes('combinacionais/index.html#/decodificador?A1='), 'decodificador abre no outro laboratório', await p.avaliar('location.href'));
+  await p.avaliar('history.back()'); await espera(600); conferir(await linha(5) === '01001101', 'voltar do outro laboratório mantém o conteúdo');
+
+  await p.clicar('#limpar'); conferir(await linha(5) === '00000000', 'Limpar zera');
+  await p.clicar('#aviso-sim'); conferir(await linha(5) === '01001101', 'Desfazer recupera');
+  await mudar('capacidade', '32x8'); conferir(await linha(5) === '01001101' && await p.avaliar(`document.querySelectorAll('#tabela tbody tr').length`) === 32, 'aumentar a memória preserva os dados');
+  await mudar('capacidade', 'outra'); await mudar2();
+  async function mudar2() { await p.avaliar(`document.getElementById('p-posicoes').value = '4', document.getElementById('p-bits').value = '4'`); await p.clicar('#personalizar .primario'); }
+  conferir((await texto('#aviso-texto')).includes('1 posição perde') && await linha(5) === '01001101', 'reduzir avisa antes de descartar', await texto('#aviso-texto'));
+  await p.clicar('#aviso-nao'); conferir(await p.avaliar(`document.getElementById('capacidade').value`) === '32x8', 'cancelar mantém o tamanho');
+  await mudar('capacidade', 'outra'); await mudar2(); await p.clicar('#aviso-sim');
+  conferir(await p.avaliar(`document.querySelectorAll('#tabela tbody tr').length`) === 4 && (await texto('#conta-capacidade')).includes('2 bytes'), 'tamanho personalizado 4 × 4');
+  await mudar('exemplo', 'mensagem'); await mudar('base', 'dec'); conferir(await linha(0) === '79' && await p.avaliar(`document.querySelectorAll('#tabela tbody tr').length`) === 16, 'exemplo amplia a memória e aparece em decimal');
+
+  // Voltar do navegador muda de tópico, nunca o conteúdo
+  const voltar = async () => { await p.avaliar('history.back()'); await espera(250); };
+  await ir('ler-escrever?n=16&bits=8'); await p.clicar('#menu-itens [data-id="por-dentro"]'); await espera(150);
+  await mudar('capacidade', '32x8'); await mudar('base', 'bin'); await digitar('endereco', '20'); await digitar('dado', '3'); await avancar(5); await voltar();
+  conferir(await p.avaliar(`document.querySelectorAll('#tabela tbody tr').length`) === 32 && await linha(20) === '00000011', 'Voltar do navegador preserva o tamanho e os dados');
+  await mudar('exemplo', 'mensagem'); await p.clicar('#menu-itens [data-id="por-dentro"]'); await espera(150);
+  await p.clicar('#limpar'); await digitar('endereco', '1'); await digitar('dado', '3'); await avancar(5); await voltar();
+  conferir(await linha(1) === '00000011' && await linha(0) === '00000000', 'Voltar do navegador não recarrega o exemplo');
+  await ir('por-dentro?n=16&bits=8&e=6&op=ler&base=bin'); await avancar(3); await p.clicar('[data-bloco=decodificador]'); await espera(500);
+  conferir((await p.avaliar('location.href')).endsWith('#/decodificador?A1=1&A0=0'), 'decodificador recebe o endereço que estava no MAR', await p.avaliar('location.href'));
+  await ir('ler-escrever?n=16&bits=8&op=escrever'); await digitar('endereco', '9'); await digitar('dado', '200'); await avancar(5); await p.clicar('#executar'); await mudar('capacidade', 'outra'); await mudar2();
+  conferir(!(await p.avaliar(`document.getElementById('aviso').hidden`)) && await texto('#executar') === '▶ Escrever' && await p.avaliar(`document.getElementById('passo-voltar').disabled`), 'mudar o tamanho no meio encerra a operação na tela');
+  await p.clicar('#aviso-nao');
+  conferir((await texto('label[for=endereco]')).includes('decimal'), 'o rótulo do campo diz a base');
+  await p.tecla('p', 'KeyP', 80); await digitar('dado', '300'); await espera(200);
+  conferir(await p.avaliar(`document.getElementById('dado-nota').offsetHeight > 0`), 'erro visível na apresentação'); await p.clicar('#sair-apresentacao');
+
+  await ir('por-dentro?ex=mensagem&e=200&n=256&op=ler'); await avancar(3);
+  conferir(await p.avaliar(`document.querySelectorAll('.saida-dec[data-v="1"]').length + document.querySelector('.fila.ativa').dataset.fila`) === '1200', '256 posições: a janela mostra a linha 200, a única ligada');
+  await p.clicar('.fila.ativa .bit'); conferir((await texto('#leitura')).includes('Esta célula fica na linha 11001000'), 'célula clicada diz o que guarda');
+  await p.clicar('[data-parte=mar]'); conferir((await texto('#leitura')).includes('REM'), 'MAR explicado, com o nome usado no Neander');
+
+  await ir('celula?Linha=0&Dado=0&Escrever=0&Q=1');
+  const saida = () => texto('.terminal[data-net=Saida] .valor');
+  conferir(await saida() === 'Z', 'célula fora da linha: Z'); await p.clicar('[data-net=Linha][role=switch]'); conferir(await saida() === '1', 'linha ligada mostra o bit');
+  await p.clicar('[data-net=Escrever][role=switch]'); conferir(await saida() === '0', 'escrever grava o dado');
+  await ir('sram-dram'); await p.clicar('#desafio-botao'); await p.clicar('[data-par=gravar1]'); for (let i = 0; i < 5; i++) await p.clicar('[data-par=passar]');
+  conferir((await texto('#desafio-retorno')).startsWith('Certo') && (await texto('#leitura')).includes('perdeu o bit'), 'DRAM esquece sem refresh, e o desafio reconhece');
+  await ir('por-dentro'); await p.clicar('#desafio-botao'); await digitar('endereco', '10'); await p.clicar('#executar'); await espera(5200);
+  conferir(!(await texto('#desafio-retorno')).startsWith('Certo'), 'desafio da linha não aceita passar direto por ela');
+  await ir('ler-escrever?n=16&bits=8'); await p.clicar('#desafio-botao'); await digitar('endereco', '3'); await digitar('dado', '4'); await avancar(5);
+  conferir((await texto('#desafio-retorno')).startsWith('Ainda falta'), 'desafio orienta'); await digitar('dado', '5'); await avancar(5);
+  conferir((await texto('#desafio-retorno')).startsWith('Certo'), 'desafio reconhece o acerto');
+  for (const tema of ['escuro', 'contraste']) { await ir('por-dentro?ex=mensagem&op=ler&e=1'); await p.avaliar(`document.documentElement.dataset.tema = '${tema}'`); await avancar(4); await espera(800); await salvar(p, `mem-tema-${tema}`); }
+
+  const tv = await nav.novaPagina(TELAS.tv);
+  for (const h of ['por-dentro?ex=mensagem', 'ler-escrever', 'por-dentro?n=256&bits=16', 'sram-dram']) {
+    await tv.abrir(`${base}${LAB}#/${h}`); await tv.tecla('p', 'KeyP', 80); await espera(600);
+    conferir(await tv.avaliar(`document.documentElement.hasAttribute('data-apresentar') && document.querySelector('.palco').getBoundingClientRect().bottom <= innerHeight + 1 && document.querySelector('.palco').scrollHeight <= document.querySelector('.palco').clientHeight + 1`), `apresentação de ${h}: cabe na TV`);
+    const parte = await tv.avaliar(`document.querySelector('.diagrama').getBoundingClientRect().height / innerHeight`);
+    conferir(parte >= 0.4, `apresentação de ${h}: o desenho é grande`, `(${Math.round(parte * 100)}% da altura)`);
+    await salvar(tv, `tv-mem-${h.replace(/\W/g, '_')}`);
+  }
+  const cel = await nav.novaPagina(TELAS.celular);
+  await cel.abrir(`${base}${LAB}#/ler-escrever`); await cel.tocar('#executar'); await espera(500);
+  conferir(await cel.avaliar(`(() => { const q = document.getElementById('quadro').getBoundingClientRect(), t = document.getElementById('leitura').getBoundingClientRect(); return q.top >= 0 && t.bottom <= innerHeight; })()`), 'celular: ao executar, desenho e explicação ficam na tela');
+  await salvar(cel, 'mem-celular-executando');
+  const f = await nav.novaPagina(TELAS.notebook);
+  await f.abrir(`${pathToFileURL(join(SITE, 'index.html'))}`); await salvar(f, 'inicio-notebook', true); await f.clicar('#abrir-memoria'); await espera(500);
+  conferir(await f.avaliar(`!!document.querySelector('.posicao')`) && !f.erros.length, 'funciona por file://, do início ao laboratório', f.erros.join());
+  conferir(p.erros.length + tv.erros.length + cel.erros.length === 0, 'interações sem erros no console', [...p.erros, ...tv.erros, ...cel.erros].join(' | '));
+}
 async function zoom() {
   const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  const [h, net] = SEQ ? ['ff-jk/dentro', 'J'] : ['somador-4', 'A3'];
+  const [h, net] = MEM ? ['celula', 'Dado'] : SEQ ? ['ff-jk/dentro', 'J'] : ['somador-4', 'A3'];
   const larg = `document.querySelector('.diagrama').getBoundingClientRect().width`, porcento = `document.querySelector('#zoom .zoom-valor').textContent`;
   const ligada = `document.querySelector('.terminal[data-net="${net}"]').getAttribute('aria-checked')`;
   for (const [nome, tela] of Object.entries(TELAS)) {
@@ -174,7 +265,7 @@ async function zoom() {
       conferir(parseInt(await p.avaliar(porcento)) > 150, 'Ctrl + roda amplia');
       await p.tecla('0', 'Digit0', 48);
       conferir(await p.avaliar(porcento) === '100%', 'tecla 0 volta a 100%');
-      await p.tecla('+', 'Equal', 187); await p.avaliar(`location.hash = '#/${SEQ ? 'ff-d' : 'xor'}'`); await espera(100);
+      await p.tecla('+', 'Equal', 187); await p.avaliar(`location.hash = '#/${MEM ? 'por-dentro' : SEQ ? 'ff-d' : 'xor'}'`); await espera(100);
       conferir(await p.avaliar(porcento) === '100%', 'outro componente começa ajustado');
       if (SEQ) {
         const t = `document.querySelector('.tempo').getBoundingClientRect().height`, a0 = await p.avaliar(t);
@@ -308,7 +399,7 @@ try {
   // As telas são conferidas ao mesmo tempo, cada uma em sua página.
   await Promise.all(Object.entries(TELAS).map(async ([nome, tela]) => {
     const p = await nav.novaPagina(tela);
-    for (const [rotulo, url] of SEQ ? [['simbolo', `${LAB}#/ff-d`], ['dentro', `${LAB}#/latch-d/dentro`]] : [['inicio', 'index.html'], ['porta', LAB], ['transistores', `${LAB}#/nand/transistores?A=1&B=1`]]) {
+    for (const [rotulo, url] of MEM ? [['escrever', `${LAB}#/ler-escrever`], ['dentro', `${LAB}#/por-dentro?ex=desenho`]] : SEQ ? [['simbolo', `${LAB}#/ff-d`], ['dentro', `${LAB}#/latch-d/dentro`]] : [['inicio', 'index.html'], ['porta', LAB], ['transistores', `${LAB}#/nand/transistores?A=1&B=1`]]) {
       await p.abrir(base + url);
       for (const escala of [1, 1.75]) {
         await p.avaliar(`document.documentElement.style.setProperty('--escala', ${escala})`);
@@ -316,8 +407,8 @@ try {
         conferir(sobra <= 0, `${nome}/${rotulo} a ${escala * 100}%: sem rolagem horizontal`, `(sobram ${sobra}px)`);
       }
       await p.avaliar(`document.documentElement.style.setProperty('--escala', 1)`);
-      const alvo = await p.avaliar(`Math.min(...[...document.querySelectorAll('[role=switch] .alvo')].map((r) => r.getBoundingClientRect().width))`);
-      conferir(alvo >= 44, `${nome}/${rotulo}: entradas grandes o bastante`, `(${alvo.toFixed(0)}px)`);
+      const alvo = await p.avaliar(`Math.min(...[...document.querySelectorAll('${MEM ? '.bits button' : '[role=switch] .alvo'}')].map((r) => r.getBoundingClientRect()).map((r) => ${MEM ? 'Math.max(r.width, r.height)' : 'r.width'}))`);
+      conferir(alvo >= (MEM && !tela.toque ? 36 : 43.9), `${nome}/${rotulo}: entradas grandes o bastante`, `(${alvo.toFixed(0)}px)`);
       await salvar(p, `${nome}-${rotulo}`, nome === 'celular');
     }
     conferir(p.erros.length === 0, `${nome}: console sem erros`, p.erros.join(' | '));
@@ -329,7 +420,8 @@ try {
     const q = await nav.novaPagina(tela);
     await q.abrir(base + LAB);
     const visoes = await q.avaliar(`[...document.querySelectorAll('#menu-lista option')].map((o) => o.value)`);
-    if (SEQ) visoes.push('latch-sr-ck/dentro', 'latch-d/dentro', 'ff-d/dentro', 'ff-d-limpa/dentro', 'ff-sr/dentro', 'ff-jk/dentro', 'ff-t/dentro', 'registrador?bits=8', 'deslocamento?bits=8', 'contador-modulo?mod=16');
+    if (MEM) visoes.push('ler-escrever?n=256&bits=16&e=200', 'por-dentro?n=256&bits=16&e=200&d=40000', 'por-dentro?n=2&bits=1&e=1', 'por-dentro?n=64&bits=8&ex=programa', 'ler-escrever?n=64&bits=16&op=ler');
+    else if (SEQ) visoes.push('latch-sr-ck/dentro', 'latch-d/dentro', 'ff-d/dentro', 'ff-d-limpa/dentro', 'ff-sr/dentro', 'ff-jk/dentro', 'ff-t/dentro', 'registrador?bits=8', 'deslocamento?bits=8', 'contador-modulo?mod=16');
     else visoes.push('not/transistores', 'and/transistores', 'or/transistores', 'nor/transistores', 'xor/transistores', 'igualdade?bits=8', 'magnitude?bits=8', 'magnitude?bits=1');
     const ruins = [];
     let menor = Infinity, menorEm = '';
@@ -339,7 +431,7 @@ try {
       const r = await q.avaliar(`(() => {
         const caixa = document.getElementById('quadro').getBoundingClientRect(), svg = document.querySelector('.diagrama');
         const b = svg.getBBox({ stroke: true }), vb = svg.viewBox.baseVal, t = document.getElementById('tabela'), c = t.parentElement;
-        const alvos = [...document.querySelectorAll('[role=switch] .alvo')].map((a) => { const r = a.getBoundingClientRect(); return Math.min(r.width, r.height); });
+        const alvos = [...document.querySelectorAll('[role=switch] .alvo'), ...[...document.querySelectorAll('.trilha button, .comandos > button')].filter((b) => b.offsetWidth)].map((a) => { const r = a.getBoundingClientRect(); return Math.min(r.width, r.height); });
         return { sobra: document.documentElement.scrollWidth - ${tela.largura},
           cortados: (() => {
             const vis = [...document.querySelectorAll('button, select, a, h1, .titulo strong, .expressao span')].filter((e) => e.offsetWidth && !e.closest('.caixa-tabela') && e.textContent !== 'Ir para o conteúdo');
@@ -361,7 +453,7 @@ try {
     conferir(!q.erros.length, `${nome}: componentes sem erros no console`, q.erros.join(' | '));
   }));
 
-  await Promise.all([zoom(), SEQ ? interacoesSequenciais() : interacoesCombinacionais()]);
+  await Promise.all([zoom(), MEM ? interacoesMemoria() : SEQ ? interacoesSequenciais() : interacoesCombinacionais()]);
 } finally {
   await nav.fechar();
   servidor.close();

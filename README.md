@@ -15,7 +15,7 @@ O aluno muda uma entrada e vê o sinal percorrer o circuito, da porta lógica at
 | --- | --- | --- |
 | **Circuitos combinacionais** | portas lógicas, transistores CMOS, somadores, comparadores, multiplexadores, codificação e circuitos do dia a dia | pronto |
 | **Circuitos sequenciais** | latches, flip-flops por dentro, clock, diagrama temporal, registradores e contadores | pronto |
-| **Memória digital** | endereços, leitura, escrita, decodificador e matriz de células | em construção |
+| **Memória digital** | leitura e escrita passo a passo, decodificador, matriz de células, SRAM e DRAM | pronto |
 
 ## Usar
 
@@ -59,6 +59,21 @@ O clock avança sozinho (0,5 a 4 Hz), por borda ou por pulso. O diagrama tempora
 | Flip-flop JK por dentro | Contador e diagrama temporal |
 | --- | --- |
 | ![Flip-flop JK mestre-escravo](docs/imagens/flip-flop-jk.png) | ![Contador crescente com diagrama temporal](docs/imagens/contador.png) |
+
+## Memória digital
+
+| Tópico | O que o aluno faz |
+| --- | --- |
+| Ler e escrever | escolhe endereço e dado e acompanha a operação em cinco passos, que também podem ser desfeitos |
+| Por dentro | vê o decodificador ligar uma linha e os bits percorrerem as colunas da matriz |
+| Célula de 1 bit | grava, lê e desliga a célula da coluna |
+| SRAM × DRAM | deixa o tempo passar, perde o bit da DRAM e o salva com o refresh |
+
+A memória tem de 2 a 256 posições, de 1 a 16 bits cada, e pode ser vista em binário, decimal ou hexadecimal. Há quatro conteúdos prontos: mensagem em ASCII, programa do Neander, desenho e tabela de quadrados.
+
+| Memória por dentro | SRAM × DRAM |
+| --- | --- |
+| ![Leitura de uma posição, com o decodificador e a matriz de células](docs/imagens/memoria-por-dentro.png) | ![Células SRAM e DRAM lado a lado](docs/imagens/sram-dram.png) |
 
 ## Documentação
 

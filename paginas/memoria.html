@@ -1,0 +1,106 @@
+<div class="bancada">
+  <nav class="menu" aria-label="Tópicos">
+    <div id="menu-itens"></div>
+    <label class="escolha"><span>Tópico</span><select id="menu-lista"></select></label>
+  </nav>
+  <section class="painel palco" aria-label="Simulação">
+    <header>
+      <h1 id="nome"></h1>
+      <span class="expressao" id="expressao"></span>
+      <div class="ajustes-memoria" data-cena="memoria">
+        <label>Tamanho <select id="capacidade"></select></label>
+        <label>Números em <select id="base"><option value="bin">Binário</option><option value="dec">Decimal</option><option value="hex">Hexadecimal</option></select></label>
+      </div>
+      <div class="grupo tamanhos" id="metades" role="group" aria-label="Bits mostrados no desenho"></div>
+      <button id="sair-apresentacao" aria-label="Sair da apresentação" title="Esc">✕ Sair</button>
+    </header>
+    <form class="personalizar" id="personalizar" hidden>
+      <label>Posições <select id="p-posicoes"></select></label>
+      <label>Bits por posição <select id="p-bits"></select></label>
+      <button class="primario">Usar este tamanho</button>
+      <button type="button" id="p-cancelar">Cancelar</button>
+    </form>
+    <div class="aviso" id="aviso" role="status" hidden><span id="aviso-texto"></span><button id="aviso-sim"></button><button id="aviso-nao">Cancelar</button></div>
+    <form class="comandos operacao" id="operacao" data-cena="memoria" aria-label="Operação de memória">
+      <div class="grupo tamanhos" role="group" aria-label="Operação">
+        <button type="button" data-op="WRITE">Escrever</button><button type="button" data-op="READ">Ler</button>
+      </div>
+      <div class="campo" id="campo-endereco">
+        <label for="endereco">Endereço <i></i></label>
+        <input id="endereco" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="endereco-nota">
+        <div class="bits" id="endereco-bits" role="group" aria-label="Bits do endereço"></div>
+        <small id="endereco-nota"></small>
+      </div>
+      <div class="campo" id="campo-dado">
+        <label for="dado">Dado <i></i></label>
+        <input id="dado" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="dado-nota">
+        <div class="bits" id="dado-bits" role="group" aria-label="Bits do dado"></div>
+        <small id="dado-nota"></small>
+      </div>
+      <div class="acoes"><button class="primario" id="executar"></button></div>
+    </form>
+    <div class="comandos" data-cena="celula"><button id="celula-reiniciar">Reiniciar</button></div>
+    <div class="comandos" data-cena="par" role="group" aria-label="Operações nas duas células">
+      <button data-par="gravar1" class="primario">Gravar 1</button><button data-par="gravar0">Gravar 0</button><button data-par="ler">Ler</button>
+      <button id="tempo-passa">▶ Passar o tempo</button><button data-par="passar">+16 ms</button>
+      <button data-par="refresh">Refresh</button><button id="refresh-auto" aria-pressed="false">Refresh automático</button>
+      <button data-par="faltarEnergia">Desligar e religar</button>
+    </div>
+    <div class="tarefa" id="tarefa" hidden>
+      <p><strong id="tarefa-numero"></strong> <span id="tarefa-pedido"></span><small id="tarefa-retorno"></small></p>
+      <button id="tarefa-seguir" class="primario">Próxima tarefa</button>
+      <button id="tarefa-encerrar">Encerrar</button>
+    </div>
+    <div class="centro">
+      <div id="zoom"></div>
+      <div class="quadro" id="quadro"></div>
+      <div class="leitura">
+        <p id="leitura" aria-live="polite"></p>
+        <p class="dica" id="dica"></p>
+      </div>
+    </div>
+    <div class="trilha" id="trilha" data-cena="memoria">
+      <button id="passo-voltar" title="Seta para a esquerda">← Voltar</button>
+      <ol id="passos"></ol>
+      <button id="passo-avancar" title="Seta para a direita"></button>
+    </div>
+    <div class="faixa-tempo" data-cena="par">
+      <h2>Carga do capacitor da DRAM</h2><p class="legenda-tempo" id="relogio-par"></p>
+      <div id="tempo"></div>
+    </div>
+  </section>
+  <div class="lateral">
+    <section class="painel">
+      <h2 id="titulo-tabela"></h2>
+      <div class="caixa-tabela" id="caixa-tabela" tabindex="-1"><table class="tabela" id="tabela"></table></div>
+      <p class="nota" id="nota-tabela"></p>
+      <div class="conteudo" data-cena="memoria">
+        <label>Carregar <select id="exemplo"></select></label>
+        <button id="limpar">Limpar</button>
+      </div>
+    </section>
+    <section class="painel" data-cena="memoria">
+      <h2>Capacidade</h2>
+      <p id="conta-capacidade"></p>
+      <p class="nota" id="conta-endereco"></p>
+    </section>
+    <section class="painel desafio">
+      <h2>Desafio</h2>
+      <ol id="desafio-passos"></ol>
+      <p class="retorno" id="desafio-retorno" aria-live="polite"></p>
+      <button id="desafio-botao" class="primario"></button>
+    </section>
+  </div>
+</div>
+<details class="painel modelo">
+  <summary>O que esta simulação mostra, e o que ela simplifica</summary>
+  <dl>
+    <div><dt>MAR e MDR</dt><dd>São os registradores de endereço e de dados. No Neander, chamam-se REM e RDM; alguns textos usam MBR no lugar de MDR.</dd></div>
+    <div><dt>Célula lógica</dt><dd>A matriz usa a célula dos slides, com um latch D. As células SRAM e DRAM reais estão no último tópico e guardam o bit de outra forma.</dd></div>
+    <div><dt>Estado inicial</dt><dd>A simulação começa com tudo em 0. Uma memória RAM real liga com valores imprevisíveis e perde os dados sem energia.</dd></div>
+    <div><dt>Decodificador</dt><dd>Aqui um só decodificador liga uma linha por endereço. Memórias grandes dividem o endereço em linha e coluna, para usar menos fios.</dd></div>
+    <div><dt>Tempo</dt><dd>Os passos aparecem separados para facilitar o estudo. No circuito, a operação inteira leva nanossegundos. A queda da carga da DRAM também é ilustrativa.</dd></div>
+  </dl>
+</details>
+<div class="painel ficha" id="ficha" style="margin-top:.75rem"></div>
+<nav class="vizinhos" id="vizinhos" aria-label="Tópico anterior e próximo"></nav>

@@ -25,20 +25,29 @@ const PAGINAS = [
     voltar: '<a class="botao" href="../index.html" aria-label="Voltar ao início do laboratório">←<span class="so-largo"> Início</span></a>',
     apresentar: '<button id="apresentar" class="primario" title="Tecla P">Apresentar</button>',
     descricao: 'Latches, flip-flops, registradores e contadores com clock interativo, visão interna e diagrama temporal.' },
+  { destino: 'memoria', entrada: 'src/memoria/main.js', css: ['tokens', 'base', 'laboratorio', 'sequencial', 'memoria'], titulo: 'Memória Digital — Laboratório de Arquitetura Digital',
+    nome: 'Memória Digital', subtitulo: 'Laboratório de Arquitetura Digital',
+    voltar: '<a class="botao" href="../index.html" aria-label="Voltar ao início do laboratório">←<span class="so-largo"> Início</span></a>',
+    apresentar: '<button id="apresentar" class="primario" title="Tecla P">Apresentar</button>',
+    descricao: 'Leitura e escrita passo a passo, decodificador, matriz de células e a diferença entre SRAM e DRAM.' },
 ];
 
 function empacotar(entrada) {
-  const ordem = [], vistos = new Map();
+  const ordem = [], vistos = new Map(), exportados = new Map();
   const visitar = (abs) => {
     if (vistos.has(abs)) return vistos.get(abs);
     const nome = relative(RAIZ, abs);
     vistos.set(abs, nome);
     const exporta = [];
     const corpo = readFileSync(abs, 'utf8')
-      .replace(/^import\s*\{([^}]*)\}\s*from\s*'([^']+)';/gm, (_, nomes, de) =>
-        `const {${nomes.replace(/\sas\s/g, ': ')}} = modulos['${visitar(resolve(dirname(abs), de))}'];`)
+      .replace(/^import\s*\{([^}]*)\}\s*from\s*'([^']+)';/gm, (_, nomes, de) => {
+        const origem = visitar(resolve(dirname(abs), de));
+        for (const n of nomes.split(',').map((x) => x.trim().split(/\s/)[0]).filter(Boolean)) if (!exportados.get(origem).includes(n)) throw new Error(`${nome}: ${origem} não exporta ${n}`);
+        return `const {${nomes.replace(/\sas\s/g, ': ')}} = modulos['${origem}'];`;
+      })
       .replace(/^export\s+(const|function|class)\s+([\w$]+)/gm, (_, tipo, n) => { exporta.push(n); return `${tipo} ${n}`; });
     if (/^(import|export)\s/m.test(corpo)) throw new Error(`${nome}: forma de import/export não suportada`);
+    exportados.set(nome, exporta);
     ordem.push(`// ===== ${nome} =====\nmodulos['${nome}'] = (() => {\n${corpo.trim()}\nreturn { ${exporta.join(', ')} };\n})();\n`);
     return nome;
   };

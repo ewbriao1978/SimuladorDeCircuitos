@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fichaDe } from '../src/componentes/catalogo.js';
+import { topico, C_CELULA } from '../src/componentes/catalogo-memoria.js';
+import { EXEMPLOS } from '../src/componentes/exemplos-memoria.js';
 import { fichaSeq } from '../src/componentes/catalogo-sequencial.js';
 
 const ler = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -12,6 +14,12 @@ test('Guia do professor: links apontam para circuitos existentes', () => {
   assert.ok(links.length >= 20);
   for (const [link, pagina, id, visao, busca] of links) {
     const params = new URLSearchParams(busca ?? ''), seq = pagina === 'sequenciais';
+    if (pagina === 'memoria') {
+      assert.ok(topico(id), link);
+      if (params.has('ex')) assert.ok(EXEMPLOS.some((e) => e.id === params.get('ex')), link);
+      for (const k of params.keys()) assert.ok((topico(id).cena === 'celula' ? [...C_CELULA.entradas, 'Q'] : ['n', 'bits', 'e', 'd', 'ex', 'base', 'op']).includes(k), `${link}: ${k}`);
+      continue;
+    }
     const ficha = seq ? fichaSeq(id, (p) => params.get(p)) : fichaDe(id, Number(params.get('bits')));
     assert.ok(ficha, link);
     if (visao) assert.ok(seq ? visao === 'dentro' && !ficha.umaVisao : ficha.cmos, link);

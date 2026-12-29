@@ -8,8 +8,8 @@ HTML, CSS e JavaScript puros, sem dependências, sem servidor e sem requisiçõe
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `src/nucleo/` | simulação, sem interface: portas (`logica.js`), circuitos (`netlist.js`), transistores (`chaves.js`) e circuitos com memória (`sessao.js`) |
-| `src/componentes/` | uma ficha por componente, reunidas em `catalogo.js` e `catalogo-sequencial.js`; transistores em `cmos.js` |
+| `src/nucleo/` | simulação, sem interface: portas (`logica.js`), circuitos (`netlist.js`), transistores (`chaves.js`), circuitos com memória (`sessao.js`), memória endereçada (`memoria.js`) e células SRAM e DRAM (`celulas.js`) |
+| `src/componentes/` | uma ficha por componente, reunidas em `catalogo.js`, `catalogo-sequencial.js` e `catalogo-memoria.js`; transistores em `cmos.js` |
 | `src/ui/` | aparência, apresentação e desenho em SVG |
 | `src/<página>/main.js` | entrada de cada página |
 | `estilos/`, `paginas/` | CSS e modelos HTML |
@@ -28,7 +28,12 @@ HTML, CSS e JavaScript puros, sem dependências, sem servidor e sem requisiçõe
 - **Indeterminado:** soltar as duas entradas de um latch ao mesmo tempo faz as portas oscilarem, e o resultado é X.
 - **CMOS:** cada transistor é uma chave. A saída é **deduzida** dos caminhos fechados até o VDD e o GND, nunca copiada da tabela-verdade. Assim, curto-circuito e saída flutuante podem ser detectados.
 
+- **Memória endereçada:** é um modelo de comportamento, e não portas: 256 × 16 células seriam lentas e ilegíveis. `quadrosDe` devolve o estado antes da operação e depois de cada um dos cinco passos; avançar e voltar é trocar de quadro. Uma operação interrompida não muda nada. Só a célula de 1 bit é simulada porta a porta; o buffer de saída, que tem o estado Z, é calculado à parte.
+- **Conteúdo da memória:** fica em `sessionStorage` (`lad.memoria`), para sobreviver à troca de página na mesma aba.
+
 ## Desenho
+
+- `desenho-matriz.js` desenha a memória por fora e por dentro, com uma geometria para telas estreitas e outra para largas, sempre com 8 linhas em volta do endereço escolhido; `desenho-celulas.js`, as células.
 
 - `disposicao.js` desenha qualquer circuito sem realimentação: distribui as portas em colunas e reduz cruzamentos.
 - `cadeia.js` desenha células de n bits e os dois somadores ligados.
@@ -58,6 +63,7 @@ Nos sequenciais, a ficha vai para `latches.js` ou `registradores.js` e tem tamb�
 
 ## O que os testes conferem
 
+- Memória: 6.000 operações sorteadas contra um vetor simples, incluindo cancelar, limpar, desfazer e mudar a capacidade; uma só linha ligada por vez; gravação só com WRITE = 1.
 - Sequenciais: cada circuito, porta a porta, contra um modelo de comportamento escrito à parte, em milhares de mudanças sorteadas de forma repetível. Contadores, a partir de todos os estados. Tabelas características e de excitação, linha por linha.
 
 - Todas as combinações de entrada de cada componente com até 11 entradas. Acima disso (comparadores de 8 bits e somador de 8 bits), cerca de 1.500 casos sorteados de forma repetível.

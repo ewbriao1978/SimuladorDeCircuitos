@@ -53,6 +53,21 @@ A saída depende também do que aconteceu antes.
 
 Ordem sugerida: latch SR com NOR → latch D → flip-flop D (símbolo e por dentro) → Nível × borda → JK → T → registrador → deslocamento → contadores.
 
+## Memória digital: guardar e buscar
+
+1. Em **Ler e escrever**, escolha **Escrever**, um endereço e um dado. Digite o número ou clique nos bits.
+2. **▶ Escrever** mostra a operação inteira. **Passo a passo** avança quando você quiser; **Voltar** desfaz até a gravação.
+3. Escolha **Ler** e busque o valor de volta. A leitura copia: a posição continua igual.
+4. Abra **Por dentro** e repita. O conteúdo é o mesmo nos dois tópicos.
+
+- **MAR** guarda o endereço; **MDR**, o dado que entra ou sai. No Neander, são o REM e o RDM.
+- **Linha** (*word line*) escolhe a posição; **coluna** (*bit line*) leva cada bit.
+- Com *n* bits de endereço, a memória tem 2ⁿ posições.
+- Trocar o tamanho preserva o que couber, com aviso antes de perder dados. **Limpar** e **Carregar** podem ser desfeitos logo em seguida.
+- O conteúdo dura enquanto a aba estiver aberta.
+
+Ordem sugerida: Ler e escrever → Por dentro → Célula de 1 bit → SRAM × DRAM.
+
 ## Aumentar e diminuir a imagem
 
 Use o slider, os botões − e + ou, no celular, a pinça com dois dedos. Com a imagem ampliada, arraste para ver o resto. Clicar na porcentagem volta ao tamanho ajustado à tela. O diagrama temporal tem o seu próprio slider: menor, ele mostra mais história.
@@ -65,4 +80,4 @@ No fim da página, **Anterior** e **Próximo** seguem a ordem do menu.
 
 ## Teclado
 
-`Tab` percorre entradas e blocos; `Enter` ou espaço aciona. Entradas de uma letra, como A e B, também respondem à própria tecla. Nos sequenciais, `C` muda o clock. `+` e `-` mudam o zoom, e `0` volta a 100%. `P` abre a apresentação e `Esc` sai.
+`Tab` percorre entradas e blocos; `Enter` ou espaço aciona. Entradas de uma letra, como A e B, também respondem à própria tecla. Nos sequenciais, `C` muda o clock. Na memória, as setas para a direita e para a esquerda avançam e voltam um passo da operação em andamento. `+` e `-` mudam o zoom, e `0` volta a 100%. `P` abre a apresentação e `Esc` sai.

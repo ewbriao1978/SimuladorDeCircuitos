@@ -764,7 +764,7 @@ function desenharCircuito(desenho, { titulo, transistores = [], rotulos = {} }) 
     ${cada(desenho.nos, (n) => `<circle class="no" data-net="${n.net}" cx="${n.x}" cy="${n.y}" r="6"/>`)}
     ${desenho.fixos ?? ''}
     ${cada(desenho.portas, (p) => `<g transform="translate(${p.x} ${p.y})${p.gira ? ` rotate(${p.gira})` : ''}">${corpoPorta(p.tipo, p.w, p.h)}</g>`)}
-    ${cada(desenho.blocos, blocoSvg)}
+    ${cada(desenho.blocos, blocoSvg)}${desenho.frente ?? ''}
     ${cada(desenho.transistores, (t) => transistorSvg(t, tipos[t.id]))}
     ${cada(desenho.etiquetas, (e) => `<g class="etiqueta" data-net="${e.net}" transform="translate(${e.x} ${e.y})"><rect x="-18" y="-15" width="36" height="30" rx="4"/><text y="7">${escapar(e.texto ?? rotulos[e.net] ?? e.net)}</text></g>`)}
     ${cada(desenho.medidores, (m) => `<g class="etiqueta" data-net="${m.net}" transform="translate(${m.x} ${m.y})"><rect x="-16" y="-16" width="32" height="32" rx="16"/><text class="valor" y="7"></text><text class="nome-medidor" y="${m.embaixo ? 36 : -24}">${m.nome}</text></g>`)}
@@ -843,7 +843,7 @@ function atualizarAmostra() {
 amostra.innerHTML = desenharCircuito(NAND.desenho, { titulo: 'Porta NAND interativa' });
 ligarEntradas(amostra.firstElementChild, (n) => { entradas[n] = entradas[n] ? 0 : 1; atualizarAmostra(); });
 document.getElementById('amostra-memoria').innerHTML = Array.from({ length: 40 }, (_, i) =>
-  `<rect class="celula" x="${20 + (i % 8) * 33}" y="${20 + Math.floor(i / 8) * 41}" width="29" height="35" rx="3"/>`).join('');
+  `<rect class="celula${[1, 6, 8, 9, 11, 14, 17, 20, 21, 27, 28, 32, 34, 39].includes(i) ? ' um' : ''}" x="${20 + (i % 8) * 33}" y="${20 + Math.floor(i / 8) * 41}" width="29" height="35" rx="3"/>`).join('');
 iniciarAparencia();
 atualizarAmostra();
 return {  };

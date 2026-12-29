@@ -8,12 +8,11 @@
 .area .texto { padding: 1.1rem 1.25rem 1.3rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; align-items: flex-start; }
 .area h2 { font-size: 1.3rem; }
 .area p { color: var(--suave); }
-.area .botao, .area .situacao { margin-top: auto; }
-.area .situacao { font-weight: 600; color: var(--suave); padding: .5rem 0; }
-.area.futura .corpo, .area.futura .fio { stroke: var(--peca); }
+.area .botao { margin-top: auto; }
 .celula { fill: var(--painel); stroke: var(--peca); stroke-width: 2; }
+.celula.um { fill: var(--um-fundo); stroke: var(--um); }
 .area .ao-vivo { font-weight: 600; color: var(--tinta); min-height: 1.5em; }
 @media (max-width: 1080px) { .areas { grid-template-columns: 1fr 1fr; } .area:first-child { grid-column: 1 / -1; } }
-@media (max-width: 760px) { .areas { grid-template-columns: minmax(0, 1fr); } .area.futura .desenho { height: 10rem; } }
+@media (max-width: 760px) { .areas { grid-template-columns: minmax(0, 1fr); } }
 
 [data-tema="contraste"] .area .desenho { background: var(--painel); }

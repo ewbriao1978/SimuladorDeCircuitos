@@ -19,9 +19,28 @@
 .barra { display: inline-block; border-top: 2px solid currentColor; line-height: 1.15; padding: 0 .1em; }
 .abas button, .tamanhos button { font-weight: 600; }
 .abas button[aria-selected="true"], .tamanhos button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--painel); }
-.quadro { flex: 1; min-height: 17rem; position: relative; margin: 0 .75rem; border-radius: 6px;
+.centro { flex: 1; min-height: 0; display: grid; grid-template: "quadro quadro" 1fr "leitura zoom" auto / minmax(0, 1fr) auto; }
+.centro > .leitura { grid-area: leitura; }
+.quadro { grid-area: quadro; min-height: 17rem; min-width: 0; position: relative; overflow: hidden; margin: 0 .75rem; border-radius: 6px; user-select: none; touch-action: pan-x pan-y;
   background: radial-gradient(circle, var(--linha) 1px, transparent 1.4px) 0 0 / 20px 20px var(--painel); }
-.quadro .diagrama { position: absolute; inset: 0; }
+/* --zoom vem do controle; acima de 1, o quadro é uma janela com rolagem */
+.quadro .diagrama { position: absolute; width: calc(100% * var(--zoom, 1)); height: calc(100% * var(--zoom, 1)); left: max(0%, (1 - var(--zoom, 1)) * 50%); top: max(0%, (1 - var(--zoom, 1)) * 50%); }
+.quadro.ampliado { overflow: auto; cursor: grab; scrollbar-width: thin; }
+.quadro.arrastando, .quadro.arrastando * { cursor: grabbing !important; }
+
+.zoom { display: flex; align-items: center; gap: .3rem; }
+#zoom { grid-area: zoom; align-self: start; padding: .55rem 1rem 0 0; }
+.zoom > span { font-size: min(.82rem, 18px); color: var(--suave); }
+.zoom button { flex: none; min-height: 2.1rem; min-width: min(2.1rem, 44px); padding: 0 min(.4rem, 6px); font-size: min(.95rem, 20px); font-weight: 600; }
+.zoom button:disabled { opacity: .45; cursor: default; }
+.zoom .zoom-valor { min-width: min(3.5rem, 62px); font-size: min(.85rem, 18px); font-variant-numeric: tabular-nums; border-color: transparent; }
+.zoom .zoom-valor:hover { border-color: var(--tinta); }
+.zoom input { -webkit-appearance: none; appearance: none; width: 7.5rem; height: 2.1rem; margin: 0; background: none; cursor: pointer; }
+.zoom input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--tinta) var(--cheio, 20%), var(--peca) 0); }
+.zoom input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--painel); border: 3px solid var(--tinta); }
+.zoom input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--peca); }
+.zoom input::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--tinta); }
+.zoom input::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--painel); border: 3px solid var(--tinta); }
 .leitura { padding: .8rem 1rem; font-size: 1.02rem; min-height: 4.6rem; }
 .leitura b { font-family: var(--mono); white-space: nowrap; }
 .dica { color: var(--suave); font-size: .85rem; }
@@ -58,6 +77,16 @@
 .desafio li.feito { color: var(--ok); }
 .desafio li.feito::after { content: " ✓"; font-weight: 700; }
 .retorno { min-height: 3em; font-size: .92rem; margin-bottom: .6rem; }
+
+.tarefa { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .6rem; margin: 0 .75rem .6rem; padding: .5rem .7rem; background: var(--painel2); border-left: 4px solid var(--tinta); border-radius: 6px; font-size: .95rem; }
+.tarefa p { flex: 1 1 12rem; } .tarefa small { display: block; color: var(--suave); font-size: .88rem; }
+.tarefa.certa { border-color: var(--ok); } .tarefa.certa small { color: var(--ok); font-weight: 600; }
+.tarefa button { min-height: 2.2rem; }
+.vizinhos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; padding: .75rem .75rem 0; }
+.vizinhos .botao { flex-direction: column; gap: 0; align-items: flex-start; padding: .5rem 1rem; font-weight: 600; white-space: normal; }
+.vizinhos .botao { min-width: 0; max-width: 100%; }
+.vizinhos .botao:last-child { margin-left: auto; align-items: flex-end; text-align: right; }
+.vizinhos small { font-weight: 400; color: var(--suave); font-size: .8rem; }
 
 .ficha { margin: 0 .75rem; padding: 1.4rem 1.5rem; display: grid; gap: 1.5rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); }
 .ficha h2 { font-size: 1.05rem; margin-bottom: .35rem; }
@@ -109,6 +138,9 @@ main { container-type: inline-size; }
   .bancada { grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem); }
   .menu { grid-column: 1 / -1; padding: 0; }
   #menu-itens { display: none; }
+  /* tela estreita: controle acima, para o quadro crescer para baixo e o slider não fugir do dedo */
+  .centro { grid-template: "zoom" auto "quadro" 1fr "leitura" auto / minmax(0, 1fr); }
+  #zoom { justify-self: end; padding: 0 1rem .4rem; }
   .escolha { display: flex; align-items: center; gap: .7rem; font-weight: 600; font-size: .9rem; }
   .escolha select { flex: 1; min-width: 0; max-width: 26rem; font-weight: 600; }
 }
@@ -119,15 +151,18 @@ main { container-type: inline-size; }
   .expressao { font-size: min(1.1rem, 5.6vw); }
   .tamanhos { width: 100%; } .tamanhos button { flex: 1; padding-inline: 4px; font-size: min(.95rem, 4.4vw); }
   .abas { width: 100%; } .abas button { flex: 1; padding-inline: .4rem; white-space: normal; }
-  .quadro { flex: none; min-height: 0; margin: 0; }
-  .quadro .diagrama { position: static; height: auto; max-height: 74svh; }
+  .centro { flex: none; grid-template-rows: auto auto auto; }
+  #zoom { padding: 0 .7rem .4rem; } .zoom input { flex: 1; width: 4rem; min-width: 0; } #zoom { justify-self: stretch; }
+  .quadro { min-height: 0; margin: 0; }
+  .quadro, .quadro.ampliado { display: grid; align-content: safe center; justify-items: safe center; aspect-ratio: var(--larg, 2) / calc(var(--alt, 1) * max(1, var(--zoom, 1))); max-height: 74svh; }
+  .quadro .diagrama { position: static; height: auto; max-height: calc(74svh * var(--zoom, 1)); }
   .ficha, .modelo { margin-inline: .5rem; padding: 1.1rem; }
 }
 
 /* ---------- modo apresentação (TV e projetor) ---------- */
 [data-apresentar] { --base-tv: clamp(18px, 1.55vw, 34px); }
 [data-apresentar] { font-size: calc(var(--base-tv) * var(--escala)); }
-[data-apresentar] :is(.topo, .rodape, .menu, .ficha, .modelo, .desafio, .dica) { display: none; }
+[data-apresentar] :is(.topo, .rodape, .menu, .vizinhos, .ficha, .modelo, .desafio, .dica) { display: none; }
 [data-apresentar] .caixa-tabela { max-height: 72svh; }
 [data-apresentar] main { max-width: none; }
 [data-apresentar] .bancada { grid-template-columns: minmax(0, 1fr) minmax(15rem, 30%); min-height: 100svh; }
@@ -140,4 +175,5 @@ main { container-type: inline-size; }
 [data-tema="contraste"] .quadro { background: var(--painel); }
 @container (max-width: 47.5rem) { [data-apresentar] .palco > header { flex-wrap: wrap; } }
 @container (max-width: 47.5rem) { [data-apresentar] .palco { min-height: 0; } }
+@media (hover: none) and (pointer: coarse) { .zoom button, .zoom input { min-height: 44px; } .zoom button { min-width: 44px; } }
 @media (max-width: 760px) { .dica .teclas { display: none; } }

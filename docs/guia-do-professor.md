@@ -6,6 +6,7 @@ Autor: Prof. Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande
 
 - **Projetor ou TV:** a tecla `P` esconde menus e textos e amplia o circuito e a tabela. `Esc` volta.
 - **Visibilidade:** use `A+` para aumentar a fonte e o tema de alto contraste em salas claras.
+- **Detalhes:** o slider amplia o circuito até 300%, também na apresentação. Com o mouse, arraste ou use `Ctrl` + roda.
 - **Previsão antes do clique:** peça à turma o valor da saída e só então mude a entrada.
 - **Sem internet:** a pasta `site/` funciona a partir de um pendrive.
 
@@ -27,9 +28,24 @@ O endereço da página acompanha o que está na tela: copie-o para guardar uma s
 | O algarismo 2 no display | `combinacionais/index.html#/display?A1=1` |
 | Ruído detectado pela paridade | `combinacionais/index.html#/paridade?D2=1&D0=1&N=1` |
 
+| Para mostrar, nos sequenciais | Endereço |
+| --- | --- |
+| Latch guardando 1 com as entradas em 0 | `sequenciais/index.html#/latch-sr-nor?S=0&R=0&Q=1` |
+| Erro lógico: depois, use “Soltar S e R juntas” | `sequenciais/index.html#/latch-sr-nor?S=1&R=1` |
+| Latch D transparente | `sequenciais/index.html#/latch-d/dentro?D=1&CK=1` |
+| Latch e flip-flops com o mesmo D e o mesmo clock | `sequenciais/index.html#/nivel-borda?D=0&CK=1` |
+| Mestre com o novo valor, escravo com o antigo | `sequenciais/index.html#/ff-d/dentro?D=1&CK=0&Q=0` |
+| JK pronto para inverter na descida | `sequenciais/index.html#/ff-jk/dentro?J=1&K=1&CK=1&Q=0` |
+| Registrador de 8 bits prestes a carregar 75 | `sequenciais/index.html#/registrador?bits=8&D6=1&D3=1&D1=1&D0=1&Carga=1&CK=0&CL=1` |
+| Um bit atravessando o deslocador | `sequenciais/index.html#/deslocamento?E=0&CK=0&Q=8` |
+| Contador a um pulso de voltar a 0 | `sequenciais/index.html#/contador-crescente?CK=0&Q=15` |
+| Dezenas de segundos: módulo 6 | `sequenciais/index.html#/contador-modulo?mod=6&CK=0&Q=4` |
+
+`Q` é o valor guardado, em decimal.
+
 Para inserir em outra página por `iframe`, use `combinacionais/index.html?embed=1#/nand`: o cabeçalho e o rodapé ficam ocultos.
 
-## Três roteiros
+## Cinco roteiros
 
 ### 1. Da porta ao transistor
 1. NOT por dentro: um P, um N, e só um conduz.
@@ -52,13 +68,35 @@ Para inserir em outra página por `iframe`, use `combinacionais/index.html?embed
 4. Comparador de magnitude: por que começar pelo bit mais significativo?
 5. Display de 7 segmentos: uma função lógica por segmento.
 
+### 4. Guardar um bit
+1. Latch SR com NOR: grave 1, solte S e clique em **Ver realimentação**.
+2. S = R = 1 e “Soltar S e R juntas”: de onde vem o X?
+3. Latch D: a combinação proibida desaparece.
+4. **Nível × borda**: mude D com CK = 1 e compare os três circuitos.
+5. Flip-flop D por dentro: acompanhe Qm e Q em cada borda.
+
+### 5. Do flip-flop ao contador
+1. JK com J = K = 1; depois, o flip-flop T.
+2. Registrador de 4 bits: um pulso com Carga = 1 e outro com Carga = 0.
+3. Deslocamento: por que o bit anda só uma casa por pulso?
+4. Contador crescente: compare as frequências de Q0 a Q3 no diagrama temporal.
+5. Módulo 10 e módulo 6: os dígitos de um relógio.
+
 ## Convenções
 
 - Símbolos de porta no formato distintivo (ANSI). `A'` indica A negado.
 - `Cin` e `Cout` correspondem a `Ve` (vem-um) e `Va` (vai-um).
 - O bit mais significativo fica à esquerda.
+- `Qa` é o valor atual e `Qf`, o futuro. `*` indica erro lógico; `–`, tanto faz; `X`, valor indeterminado.
+- **Latch** é sensível a nível; **flip-flop**, a borda, como nas notas de aula. Os slides de circuitos sequenciais chamam de flip-flop alguns circuitos sensíveis a nível.
+- D, registradores e contadores capturam na **subida**. SR, JK e T são mestre-escravo com o inversor no escravo e mudam na **descida**, como nas notas.
+- `Limpa` é ativa em 0 e não espera o clock.
+- No deslocador, o bit entra à esquerda, no mais significativo, e sai em Q0. Os slides trazem os dois sentidos: a figura mostra o deslocamento para a direita, e o texto fala em entrar pela posição menos significativa.
+- As tabelas de excitação não estão nos slides nem nas notas; foram acrescentadas aqui.
 - No subtrator, `Cout = 1` significa que **não** houve empréstimo.
 
 ## Simplificações a comentar com a turma
+
+Nos sequenciais, a simulação começa com Q = 0; no circuito real, o valor ao ligar é imprevisível. Não há tempos de preparação e de retenção. SR, JK e T capturam mudanças feitas com CK = 1: isso é próprio do mestre-escravo, e o segundo desafio do JK explora o efeito.
 
 O simulador mostra valores lógicos. Os transistores são chaves ideais: não há tensões, correntes nem consumo, e a animação não representa tempo real. O segmento `b` do display fica ligado direto porque o exemplo vai só até 3.

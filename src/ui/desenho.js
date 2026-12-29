@@ -18,6 +18,7 @@ const FORMATOS = {
   cima: { alvo: [-42, -62, 84, 100], texto: 'y="-42"' },
   cadeia: { alvo: [-44, -46, 88, 88], texto: 'y="-36"' },
   baixo: { texto: 'y="50"' },
+  ladoAlto: { alvo: [-84, -44, 122, 88], texto: 'x="-42" y="7" style="text-anchor:end"' },
   lado: { alvo: [-84, -36, 122, 72], texto: 'x="-42" y="7" style="text-anchor:end"', saida: 'x="42" y="7" style="text-anchor:start"' },
 };
 
@@ -35,13 +36,21 @@ const transistorSvg = ({ id, x, y }, { tipo, porta }) => `<g class="mos" data-mo
   <path class="canal canal-aberto" d="M18-40V-24H0V-10M18 40V24H0V10"/><path class="canal canal-fechado" d="M18-40V-24H0V24H18V40"/>
   <text x="32" y="-3">${id}</text><text class="estado" x="32" y="19"></text></g>`;
 
+/** Entrada de clock sensível a borda: triângulo; o círculo indica borda de descida. */
+function clockSvg({ lado, pos, bolha }, w, h) {
+  const [x, y] = lado === 'baixo' ? [pos, h / 2] : [-w / 2, pos];
+  const tri = lado === 'baixo' ? `M${x - 9} ${y}L${x} ${y - 14}L${x + 9} ${y}` : `M${x} ${y - 10}L${x + 16} ${y}L${x} ${y + 10}`;
+  return `<path class="corpo vazado" style="stroke-width:3" d="${tri}"/>${bolha ? `<circle class="corpo" style="stroke-width:3" cx="${x - 7}" cy="${y}" r="7"/>` : ''}`;
+}
+
 function blocoSvg(b) {
   const { x, y, w, h } = b;
   const pinos = b.simples ? '' : [...b.entra.map((p) => `<text class="pino" x="${-w / 2 + 7}" y="${p.dy + 5}">${escapar(p.pino)}</text>`),
     ...b.sai.map((p) => `<text class="pino" x="${w / 2 - 7}" y="${p.dy + 5}" style="text-anchor:end">${escapar(p.pino)}</text>`)].join('');
-  return `<g class="bloco" data-bloco="${b.id}" role="link" tabindex="0" aria-label="Abrir: ${escapar(b.nome)}" transform="translate(${x} ${y})">
+  const abre = b.ficha || b.id === 'simbolo'; // só é clicável o bloco que tem o que mostrar
+  return `<g class="bloco${abre ? '' : ' fixo'}${b.grande ? ' grande' : ''}" data-bloco="${b.id}" ${abre ? `role="link" tabindex="0" aria-label="Abrir: ${escapar(b.nome)}"` : ''} transform="translate(${x} ${y})">
     <rect class="corpo" style="stroke-width:3" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4"/>
-    <text class="titulo-bloco" y="${b.simples ? 9 : -h / 2 + 22}">${escapar(b.titulo)}</text>${pinos}${(b.marcas ?? []).map((m) => `<text class="marca-pino" x="${m.x}" y="${m.y}" style="text-anchor:${m.x < 0 ? 'start' : 'end'}">${m.texto}</text>`).join('')}</g>`;
+    <text class="titulo-bloco" y="${b.tituloY ?? (b.simples ? 9 : -h / 2 + 22)}">${escapar(b.titulo)}</text>${pinos}${(b.marcas ?? []).map((m) => `<text class="marca-pino" x="${m.x}" y="${m.y}" style="text-anchor:${m.meio ? 'middle' : m.x < 0 ? 'start' : 'end'}">${escapar(m.texto)}</text>`).join('')}${b.clockPino ? clockSvg(b.clockPino, w, h) : ''}</g>`;
 }
 
 export function desenharCircuito(desenho, { titulo, transistores = [], rotulos = {} }) {
@@ -56,7 +65,7 @@ export function desenharCircuito(desenho, { titulo, transistores = [], rotulos =
     ${cada(desenho.blocos, blocoSvg)}
     ${cada(desenho.transistores, (t) => transistorSvg(t, tipos[t.id]))}
     ${cada(desenho.etiquetas, (e) => `<g class="etiqueta" data-net="${e.net}" transform="translate(${e.x} ${e.y})"><rect x="-18" y="-15" width="36" height="30" rx="4"/><text y="7">${escapar(e.texto ?? rotulos[e.net] ?? e.net)}</text></g>`)}
-    ${cada(desenho.medidores, (m) => `<g class="etiqueta" data-net="${m.net}" transform="translate(${m.x} ${m.y})"><rect x="-16" y="-16" width="32" height="32" rx="16"/><text class="valor" y="7"></text><text class="nome-medidor" y="-24">${m.nome}</text></g>`)}
+    ${cada(desenho.medidores, (m) => `<g class="etiqueta" data-net="${m.net}" transform="translate(${m.x} ${m.y})"><rect x="-16" y="-16" width="32" height="32" rx="16"/><text class="valor" y="7"></text><text class="nome-medidor" y="${m.embaixo ? 36 : -24}">${m.nome}</text></g>`)}
     ${cada(desenho.entradas, (t) => terminalSvg(t, true, rotulos))}${cada(desenho.saidas, (t) => terminalSvg(t, false, rotulos))}
   </svg>`;
 }

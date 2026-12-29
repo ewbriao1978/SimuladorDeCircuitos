@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Abre site/ no Chrome e confere interação, layout, temas, file:// e iframe.
-// Uso: node tools/verificar-site.mjs [pasta-para-capturas]
+// Uso: node tools/verificar-site.mjs combinacionais|sequenciais [pasta-para-capturas]
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname, extname, normalize } from 'node:path';
@@ -8,7 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { abrirNavegador } from './navegador.mjs';
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), '..', 'site');
-const PASTA = process.argv[2];
+const PAGINA = process.argv[2], PASTA = process.argv[3];
+if (!['combinacionais', 'sequenciais'].includes(PAGINA)) { console.error('Informe a página: combinacionais ou sequenciais'); process.exit(2); }
 if (PASTA) mkdirSync(PASTA, { recursive: true });
 
 // Serve em subdiretório, como o GitHub Pages.
@@ -29,66 +30,185 @@ let falhas = 0;
 const conferir = (ok, nome, extra = '') => { if (!ok) falhas++; console.log(`${ok ? '✓' : '✗'} ${nome}${ok ? '' : ` ${extra}`}`); };
 const TELAS = { celular: { largura: 360, altura: 740, toque: true }, tablet: { largura: 768, altura: 1024, toque: true }, notebook: { largura: 1366, altura: 768 }, tv: { largura: 1920, altura: 1080 } };
 const SAIDA = `document.querySelector('.terminal[data-net="S"] .valor').textContent`;
-const LAB = 'combinacionais/index.html';
+const LAB = `${PAGINA}/index.html`, SEQ = PAGINA === 'sequenciais';
 const nav = await abrirNavegador();
 const salvar = async (p, nome, inteira) => { if (PASTA) writeFileSync(join(PASTA, `${nome}.png`), await p.capturar(inteira)); };
 
-try {
-  // As telas são conferidas ao mesmo tempo, cada uma em sua página.
-  await Promise.all(Object.entries(TELAS).map(async ([nome, tela]) => {
+async function interacoesSequenciais() {
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const p = await nav.novaPagina(TELAS.notebook);
+  const valor = (net) => p.avaliar(`document.querySelector('.terminal[data-net="${net}"] .valor').textContent`);
+  const texto = (id) => p.avaliar(`document.getElementById('${id}').textContent`);
+  const ir = async (h) => p.abrir(`${base}${LAB}#/${h}`);
+
+  await ir('latch-sr-nor');
+  conferir(await p.avaliar(`document.getElementById('soltar').disabled`), 'soltar juntas: só com S = R = 1');
+  await p.clicar('[role=switch][data-net=S]'); await p.clicar('[role=switch][data-net=S]');
+  conferir(await valor('Q') === '1', 'latch: Q fica em 1 depois de soltar S');
+  await p.clicar('#realimentacao');
+  conferir((await texto('leitura')).includes('Um valor sustenta o outro'), 'realimentação explicada');
+  await p.tecla('s', 'KeyS', 83); await p.tecla('r', 'KeyR', 82); await p.clicar('#soltar');
+  conferir(await valor('Q') + await valor('nQ') === 'XX', 'soltar S e R juntas dá X');
+  await p.clicar('#tabela tbody tr:nth-child(3)');
+  conferir(await valor('Q') === '1', 'linha da tabela tira o latch do X');
+
+  await ir('ff-d?D=1&CK=0&Q=0');
+  conferir(await valor('Q') === '0', 'FF D: D = 1 não passa sem borda');
+  await p.clicar('#borda');
+  conferir(await valor('Q') === '1', 'FF D captura na subida');
+  await p.clicar('[role=switch][data-net=D]');
+  conferir(await valor('Q') === '1', 'FF D ignora D com CK = 1');
+  await p.tecla('c', 'KeyC', 67);
+  conferir(await valor('Q') === '1' && await texto('pulsos') === '1', 'descida não altera o FF D');
+  await p.clicar('#aba-dentro'); await p.clicar('[data-bloco=escravo]'); await espera(120);
+  conferir((await p.avaliar('location.hash')) === '#/latch-d?D=0&CK=0&Q=1', 'escravo abre como latch D com o bit guardado', await p.avaliar('location.hash'));
+  conferir(await valor('Q') === '1', 'latch aberto pelo bloco mantém Q = 1');
+  await p.avaliar('history.back()'); await espera(200);
+  conferir(await p.avaliar(`document.getElementById('nome').textContent`) === 'Flip-flop D' && await valor('Q') === '1', 'voltar recupera o flip-flop e o estado');
+
+  await ir('ff-jk?J=1&K=1&CK=0&Q=0');
+  await p.clicar('#borda'); const q1 = await valor('Q'); await p.clicar('#borda');
+  conferir(q1 + await valor('Q') === '01', 'JK inverte só na descida');
+
+  await ir('ff-jk/dentro?J=0&K=0&CK=1&Q=0');
+  await p.clicar('[role=switch][data-net=J]'); await p.clicar('[role=switch][data-net=J]');
+  await p.clicar('[data-bloco=mestre]'); await espera(120); await p.avaliar('history.back()'); await espera(200);
+  const qm = await p.avaliar(`document.querySelector('.etiqueta[data-net=Qm] .valor').textContent`);
+  await p.clicar('#borda');
+  conferir(qm + await valor('Q') === '11', 'pulso capturado pelo mestre sobrevive a abrir o bloco e voltar');
+
+  await ir('ff-d?D=1&CK=0&Q=0'); await p.clicar('#pulso');
+  conferir((await p.avaliar(`document.querySelector('#excitacao .atual')?.textContent`)) === '011' && (await texto('leitura')).includes('passou de 0 para 1'), 'um pulso no FF D mostra 0 → 1');
+  await ir('contador-crescente'); await p.clicar('#pulso');
+  conferir(await texto('estado-antes') + await texto('estado-agora') === '00000001', 'um pulso no contador mostra 0000 → 0001');
+
+  for (const [tema, h] of [['claro', 'nivel-borda?D=0&CK=0'], ['escuro', 'nivel-borda?D=0&CK=0'], ['contraste', 'nivel-borda?D=0&CK=0'], ['escuro', 'latch-sr-nor?S=1&R=1'], ['contraste', 'latch-sr-nor?S=1&R=1']]) {
+    await ir(h); await p.avaliar(`document.documentElement.dataset.tema = '${tema}'`);
+    if (h[0] === 'l') await p.clicar('#soltar'); else for (const t of ['c', 'd', 'c', 'd', 'c']) await p.tecla(t, `Key${t.toUpperCase()}`, t.toUpperCase().charCodeAt(0));
+    await espera(700); await salvar(p, `tema-${tema}-${h.slice(0, 5)}`);
+  }
+
+  await ir('contador-crescente');
+  await p.clicar('#pulso'); await p.clicar('#pulso');
+  conferir(await valor('Q1') + await valor('Q0') === '10', 'contador: dois pulsos = 2');
+  await p.avaliar(`(() => { const f = document.getElementById('frequencia'); f.value = '4'; f.onchange(); })()`);
+  await p.clicar('#iniciar'); await espera(1200);
+  const antes = Number(await texto('pulsos'));
+  conferir(antes >= 5 && antes <= 8, 'clock a 4 Hz conta sozinho', `(${antes} pulsos)`);
+  await p.clicar('#iniciar'); const parado = await texto('pulsos'); await espera(500);
+  conferir(await texto('pulsos') === parado, 'pausar para o clock');
+  conferir((await p.avaliar('location.hash')).includes('Q='), 'endereço guarda a contagem');
+  await p.clicar('#reiniciar');
+  conferir(await p.avaliar(`document.getElementById('estado-agora').textContent`) === '0000', 'reiniciar volta a 0');
+  await p.clicar('#tabela tbody tr:nth-child(16)'); await p.clicar('#borda');
+  conferir(await p.avaliar(`document.getElementById('estado-agora').textContent`) === '0000', 'depois de 15 vem 0');
+
+  await ir('contador-modulo?mod=6&CK=0&Q=5');
+  await p.clicar('#borda');
+  conferir(await p.avaliar(`document.getElementById('estado-agora').textContent`) === '0000', 'módulo 6: depois de 5 vem 0');
+  await p.avaliar(`(() => { const o = document.getElementById('opcao'); o.value = '3'; o.onchange({ target: o }); })()`); await espera(120);
+  conferir((await p.avaliar('location.hash')).startsWith('#/contador-modulo?mod=3'), 'módulo muda pela lista');
+
+  await ir('registrador?D1=1&Carga=1&CK=0&CL=1&Q=6');
+  await p.clicar('[data-bloco=mux1]'); await espera(500);
+  conferir((await p.avaliar('location.href')).endsWith('combinacionais/index.html#/mux-2?D0=1&D1=1&S=1'), 'MUX do registrador abre no outro laboratório', await p.avaliar('location.href'));
+
+  await ir('ff-d'); await p.clicar('#desafio-botao');
+  await p.clicar('#borda');
+  conferir((await texto('desafio-retorno')).startsWith('Ainda falta'), 'desafio orienta');
+  await p.clicar('#borda'); await p.clicar('[role=switch][data-net=D]'); await p.clicar('#borda');
+  conferir((await texto('desafio-retorno')).startsWith('Certo'), 'desafio reconhece o acerto');
+
+  const tv = await nav.novaPagina(TELAS.tv);
+  for (const h of ['ff-jk/dentro', 'contador-modulo', 'registrador?bits=8']) {
+    await tv.abrir(`${base}${LAB}#/${h}`); await tv.tecla('p', 'KeyP', 80); await espera(600);
+    conferir(await tv.avaliar(`document.documentElement.hasAttribute('data-apresentar') && document.querySelector('.palco').getBoundingClientRect().bottom <= innerHeight + 1`), `apresentação de ${h}: circuito e diagrama cabem na TV`);
+    await salvar(tv, `tv-seq-${h.replace(/\W/g, '_')}`);
+  }
+  const cel = await nav.novaPagina(TELAS.celular);
+  await cel.abrir(`${base}${LAB}#/ff-d?D=1&CK=0`); await cel.tocar('[role=switch][data-net=CK]');
+  conferir(await cel.avaliar(`document.querySelector('.terminal[data-net="Q"] .valor').textContent`) === '1', 'toque no CK gera a borda');
+  const f = await nav.novaPagina(TELAS.notebook);
+  await f.abrir(`${pathToFileURL(join(SITE, 'index.html'))}`); await f.clicar('#abrir-sequenciais'); await espera(500);
+  conferir(await f.avaliar(`!!document.querySelector('.bloco, .terminal')`) && !f.erros.length, 'funciona por file://, do início ao laboratório', f.erros.join());
+  conferir(p.erros.length + tv.erros.length + cel.erros.length === 0, 'interações sem erros no console', [...p.erros, ...tv.erros, ...cel.erros].join(' | '));
+}
+async function zoom() {
+  const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const [h, net] = SEQ ? ['ff-jk/dentro', 'J'] : ['somador-4', 'A3'];
+  const larg = `document.querySelector('.diagrama').getBoundingClientRect().width`, porcento = `document.querySelector('#zoom .zoom-valor').textContent`;
+  const ligada = `document.querySelector('.terminal[data-net="${net}"]').getAttribute('aria-checked')`;
+  for (const [nome, tela] of Object.entries(TELAS)) {
     const p = await nav.novaPagina(tela);
-    for (const [rotulo, url] of [['inicio', 'index.html'], ['porta', LAB], ['transistores', `${LAB}#/nand/transistores?A=1&B=1`]]) {
-      await p.abrir(base + url);
-      for (const escala of [1, 1.75]) {
-        await p.avaliar(`document.documentElement.style.setProperty('--escala', ${escala})`);
-        const sobra = await p.avaliar('document.documentElement.scrollWidth - ' + tela.largura);
-        conferir(sobra <= 0, `${nome}/${rotulo} a ${escala * 100}%: sem rolagem horizontal`, `(sobram ${sobra}px)`);
+    await p.abrir(`${base}${LAB}#/${h}`);
+    const l1 = await p.avaliar(larg), topo = await p.avaliar(`document.querySelector('#zoom').getBoundingClientRect().top`);
+    await p.avaliar(`(() => { const f = document.querySelector('#zoom input'); f.value = 200; f.oninput(); })()`);
+    const l2 = await p.avaliar(larg);
+    conferir(Math.abs(l2 / l1 - 2) < 0.1, `${nome}: slider em 200% dobra o circuito`, `(${l1} → ${l2})`);
+    conferir(await p.avaliar(`document.documentElement.scrollWidth <= innerWidth && document.getElementById('quadro').scrollWidth > document.getElementById('quadro').clientWidth`), `${nome}: ampliado rola no quadro, não na página`);
+    conferir(Math.abs(await p.avaliar(`document.querySelector('#zoom').getBoundingClientRect().top`) - topo) < 2, `${nome}: o slider não sai do lugar`);
+    conferir(await p.avaliar(`(() => { const q = document.getElementById('quadro'); return Math.abs(q.scrollLeft + q.clientWidth / 2 - q.scrollWidth / 2) < 12; })()`), `${nome}: amplia a partir do centro`);
+    await salvar(p, `zoom-${nome}-200`);
+    await p.clicar('#zoom [data-z="+"]');
+    conferir(await p.avaliar(porcento) === '225%', `${nome}: botão + avança 25%`);
+    await p.avaliar(`(() => { const f = document.querySelector('#zoom input'); f.value = 50; f.oninput(); })()`);
+    const centrado = await p.avaliar(`(() => { const q = document.getElementById('quadro').getBoundingClientRect(), d = document.querySelector('.diagrama').getBoundingClientRect(); return Math.max(Math.abs(q.left + q.right - d.left - d.right), Math.abs(q.top + q.bottom - d.top - d.bottom)); })()`);
+    conferir(centrado < 4 && await p.avaliar(`document.querySelector('#zoom [data-z="-"]').disabled`), `${nome}: 50% fica centrado e trava o −`, `(${centrado})`);
+    await salvar(p, `zoom-${nome}-50`);
+    await p.clicar('#zoom .zoom-valor');
+    conferir(Math.abs(await p.avaliar(larg) - l1) < 1, `${nome}: a porcentagem volta ao tamanho ajustado`);
+    const menor = await p.avaliar(`Math.min(...[...document.querySelectorAll('.zoom button')].map((b) => b.getBoundingClientRect().height))`);
+    conferir(menor >= (tela.toque ? 40 : 24), `${nome}: botões de zoom com bom tamanho`, `(${menor})`);
+    if (nome === 'notebook') {
+      await p.tecla('+', 'Equal', 187); await p.tecla('+', 'Equal', 187);
+      conferir(await p.avaliar(porcento) === '150%', 'teclas + ampliam');
+      const centro = () => p.avaliar(`(() => { const r = document.getElementById('quadro').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      const q = await centro(), s0 = await p.avaliar(`document.getElementById('quadro').scrollLeft`), e0 = await p.avaliar('location.hash');
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', ...q, button: 'left', clickCount: 1 });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseMoved', x: q.x + 60, y: q.y, button: 'left', buttons: 1 });
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: q.x + 60, y: q.y, button: 'left', clickCount: 1 });
+      conferir(await p.avaliar(`document.getElementById('quadro').scrollLeft`) === s0 - 60 && await p.avaliar('location.hash') === e0, 'arrastar move a imagem sem acionar o circuito');
+      const v0 = await p.avaliar(ligada); await p.clicar(`[role=switch][data-net=${net}]`);
+      conferir(await p.avaliar(ligada) !== v0 && await p.avaliar(porcento) === '150%', 'ampliado, o clique na entrada funciona e o zoom se mantém');
+      await p.cmd('Input.dispatchMouseEvent', { type: 'mouseWheel', ...(await centro()), deltaX: 0, deltaY: -50, modifiers: 2 }); await espera(100);
+      conferir(parseInt(await p.avaliar(porcento)) > 150, 'Ctrl + roda amplia');
+      await p.tecla('0', 'Digit0', 48);
+      conferir(await p.avaliar(porcento) === '100%', 'tecla 0 volta a 100%');
+      await p.tecla('+', 'Equal', 187); await p.avaliar(`location.hash = '#/${SEQ ? 'ff-d' : 'xor'}'`); await espera(100);
+      conferir(await p.avaliar(porcento) === '100%', 'outro componente começa ajustado');
+      if (SEQ) {
+        const t = `document.querySelector('.tempo').getBoundingClientRect().height`, a0 = await p.avaliar(t);
+        await p.clicar('#zoom-tempo [data-z="+"]');
+        conferir(await p.avaliar(t) > a0 * 1.2, 'diagrama temporal também amplia');
       }
-      await p.avaliar(`document.documentElement.style.setProperty('--escala', 1)`);
-      const alvo = await p.avaliar(`Math.min(...[...document.querySelectorAll('[role=switch] .alvo')].map((r) => r.getBoundingClientRect().width))`);
-      conferir(alvo >= 44, `${nome}/${rotulo}: entradas grandes o bastante`, `(${alvo.toFixed(0)}px)`);
-      await salvar(p, `${nome}-${rotulo}`, nome === 'celular');
     }
-    conferir(p.erros.length === 0, `${nome}: console sem erros`, p.erros.join(' | '));
-    conferir(p.pedidos.every((u) => /^(data:|about:)/.test(u) || u.startsWith(origem)), `${nome}: nenhuma requisição externa`);
-  }));
-
-  // todos os componentes, em todas as telas
-  await Promise.all(Object.entries(TELAS).map(async ([nome, tela]) => {
-    const q = await nav.novaPagina(tela);
-    await q.abrir(base + LAB);
-    const visoes = await q.avaliar(`[...document.querySelectorAll('#menu-lista option')].map((o) => o.value)`);
-    visoes.push('not/transistores', 'and/transistores', 'or/transistores', 'nor/transistores', 'xor/transistores', 'igualdade?bits=8', 'magnitude?bits=8', 'magnitude?bits=1');
-    const ruins = [];
-    let menor = Infinity, menorEm = '';
-    for (const escala of [1, 1.75]) for (const v of visoes) {
-      await q.avaliar(`document.documentElement.style.setProperty('--escala', ${escala})`);
-      await q.avaliar(`new Promise((ok) => { addEventListener('hashchange', () => requestAnimationFrame(() => ok()), { once: true }); location.hash = '#/${v}'; })`);
-      const r = await q.avaliar(`(() => {
-        const caixa = document.getElementById('quadro').getBoundingClientRect(), svg = document.querySelector('.diagrama');
-        const b = svg.getBBox({ stroke: true }), vb = svg.viewBox.baseVal, t = document.getElementById('tabela'), c = t.parentElement;
-        const alvos = [...document.querySelectorAll('[role=switch] .alvo')].map((a) => { const r = a.getBoundingClientRect(); return Math.min(r.width, r.height); });
-        return { sobra: document.documentElement.scrollWidth - ${tela.largura},
-          cortados: (() => {
-            const vis = [...document.querySelectorAll('button, select, a, h1, .titulo strong, .expressao span')].filter((e) => e.offsetWidth && !e.closest('.caixa-tabela') && e.textContent !== 'Ir para o conteúdo');
-            const saem = vis.filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > ${tela.largura} + 1; }).map((e) => e.textContent.slice(0, 20));
-            const t = document.querySelector('.titulo strong'), faixa = document.createRange(); faixa.selectNodeContents(t);
-            const a = faixa.getBoundingClientRect();
-            const cobre = [...document.querySelectorAll('.topo button, .topo select')].some((e) => { const b = e.getBoundingClientRect(); return b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; });
-            return [...saem, ...(cobre ? ['título coberto'] : [])];
-          })(), tabela: t.scrollWidth - c.clientWidth,
-          fora: Math.max(vb.x - b.x, vb.y - b.y, b.x + b.width - vb.x - vb.width, b.y + b.height - vb.y - vb.height),
-          vaza: document.querySelector('.palco').scrollHeight - document.querySelector('.palco').clientHeight, alto: innerWidth > 1080 && ${escala} === 1 ? document.querySelector('.palco').getBoundingClientRect().bottom + scrollY - innerHeight : 0, alvo: Math.min(...alvos), h1: document.getElementById('nome').textContent };
-      })()`);
-      if (r.sobra > 0 || r.cortados.length || (escala === 1 && r.tabela > 1) || r.fora > 14 || r.alto > 0 || r.vaza > 1) ruins.push(`${v} a ${escala * 100}% ${JSON.stringify(r)}`);
-      if (r.alvo < menor) { menor = r.alvo; menorEm = v; }
-      if (escala === 1 || /xor.tr|bits=8|mux-8/.test(v)) { await new Promise((ok) => setTimeout(ok, 60)); await salvar(q, `todos-${nome}-${v.replace(/\W/g, '_')}${escala > 1 ? '-175' : ''}`); }
+    if (nome === 'celular') {
+      await p.tocar('#desafio-botao'); await espera(150);
+      conferir(await p.avaliar(`(() => { const t = document.getElementById('tarefa').getBoundingClientRect(), q = document.getElementById('quadro').getBoundingClientRect(); return t.height > 0 && t.top >= 0 && q.top < innerHeight * 0.75; })()`), 'começar o desafio traz tarefa e circuito para a tela');
+      await salvar(p, 'desafio-celular');
+      await p.tocar('#tarefa-encerrar');
+      conferir(await p.avaliar(`document.getElementById('tarefa').hidden && document.getElementById('desafio-botao').textContent === 'Começar'`), 'desafio pode ser encerrado');
+      await p.tocar('#vizinhos a:last-child'); await espera(200);
+      conferir(await p.avaliar(`scrollY === 0 && document.title.startsWith(document.getElementById('nome').textContent)`) && !(await p.avaliar('location.hash')).startsWith('#/' + h), 'próximo componente abre no topo, com título próprio');
     }
-    conferir(!ruins.length, `${nome}: ${visoes.length} visões cabem na tela`, `\n   ${ruins.join('\n   ')}`);
-    conferir(menor >= 36, `${nome}: menor área de clique ${menor.toFixed(0)} px (${menorEm})`);
-    conferir(!q.erros.length, `${nome}: componentes sem erros no console`, q.erros.join(' | '));
-  }));
-
+    if (nome === 'celular') {
+      const c = await p.avaliar(`(() => { const e = document.getElementById('quadro'); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      const dois = (d) => [{ x: c.x - d, y: c.y, id: 0 }, { x: c.x + d, y: c.y, id: 1 }];
+      await p.cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: dois(40) });
+      for (const d of [50, 60, 80]) await p.cmd('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: dois(d) });
+      await p.cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      conferir(Math.abs(parseInt(await p.avaliar(porcento)) - 200) <= 10, 'pinça com dois dedos amplia', await p.avaliar(porcento));
+    }
+    if (nome === 'tv') {
+      await p.tecla('p', 'KeyP', 80); await espera(600);
+      await p.clicar('#zoom [data-z="+"]'); await p.clicar('#zoom [data-z="+"]'); await espera(100);
+      conferir(await p.avaliar(porcento) === '150%' && await p.avaliar(`document.querySelector('.palco').getBoundingClientRect().bottom <= innerHeight + 1`), 'zoom funciona na apresentação');
+      await salvar(p, 'zoom-apresentacao');
+    }
+    conferir(!p.erros.length, `${nome}: zoom sem erros no console`, p.erros.join(' | '));
+  }
+}
+async function interacoesCombinacionais() {
   const h = await nav.novaPagina(TELAS.notebook);
   await h.abrir(`${base}${LAB}#/somador-4?A0=1&B0=1`);
   await h.clicar('[data-bloco=bit1]');
@@ -182,6 +302,66 @@ try {
   await new Promise((ok) => setTimeout(ok, 500));
   conferir(await f.avaliar(SAIDA) === '1' && f.erros.length === 0, 'funciona por file://, do início ao laboratório', f.erros.join());
   conferir(p.erros.length + tv.erros.length + cel.erros.length === 0, 'interações sem erros no console', [...p.erros, ...tv.erros, ...cel.erros].join(' | '));
+}
+
+try {
+  // As telas são conferidas ao mesmo tempo, cada uma em sua página.
+  await Promise.all(Object.entries(TELAS).map(async ([nome, tela]) => {
+    const p = await nav.novaPagina(tela);
+    for (const [rotulo, url] of SEQ ? [['simbolo', `${LAB}#/ff-d`], ['dentro', `${LAB}#/latch-d/dentro`]] : [['inicio', 'index.html'], ['porta', LAB], ['transistores', `${LAB}#/nand/transistores?A=1&B=1`]]) {
+      await p.abrir(base + url);
+      for (const escala of [1, 1.75]) {
+        await p.avaliar(`document.documentElement.style.setProperty('--escala', ${escala})`);
+        const sobra = await p.avaliar('document.documentElement.scrollWidth - ' + tela.largura);
+        conferir(sobra <= 0, `${nome}/${rotulo} a ${escala * 100}%: sem rolagem horizontal`, `(sobram ${sobra}px)`);
+      }
+      await p.avaliar(`document.documentElement.style.setProperty('--escala', 1)`);
+      const alvo = await p.avaliar(`Math.min(...[...document.querySelectorAll('[role=switch] .alvo')].map((r) => r.getBoundingClientRect().width))`);
+      conferir(alvo >= 44, `${nome}/${rotulo}: entradas grandes o bastante`, `(${alvo.toFixed(0)}px)`);
+      await salvar(p, `${nome}-${rotulo}`, nome === 'celular');
+    }
+    conferir(p.erros.length === 0, `${nome}: console sem erros`, p.erros.join(' | '));
+    conferir(p.pedidos.every((u) => /^(data:|about:)/.test(u) || u.startsWith(origem)), `${nome}: nenhuma requisição externa`);
+  }));
+
+  // todos os componentes, em todas as telas
+  await Promise.all(Object.entries(TELAS).map(async ([nome, tela]) => {
+    const q = await nav.novaPagina(tela);
+    await q.abrir(base + LAB);
+    const visoes = await q.avaliar(`[...document.querySelectorAll('#menu-lista option')].map((o) => o.value)`);
+    if (SEQ) visoes.push('latch-sr-ck/dentro', 'latch-d/dentro', 'ff-d/dentro', 'ff-d-limpa/dentro', 'ff-sr/dentro', 'ff-jk/dentro', 'ff-t/dentro', 'registrador?bits=8', 'deslocamento?bits=8', 'contador-modulo?mod=16');
+    else visoes.push('not/transistores', 'and/transistores', 'or/transistores', 'nor/transistores', 'xor/transistores', 'igualdade?bits=8', 'magnitude?bits=8', 'magnitude?bits=1');
+    const ruins = [];
+    let menor = Infinity, menorEm = '';
+    for (const escala of [1, 1.75]) for (const v of visoes) {
+      await q.avaliar(`document.documentElement.style.setProperty('--escala', ${escala})`);
+      await q.avaliar(`new Promise((ok) => { addEventListener('hashchange', () => requestAnimationFrame(() => ok()), { once: true }); location.hash = '#/${v}'; })`);
+      const r = await q.avaliar(`(() => {
+        const caixa = document.getElementById('quadro').getBoundingClientRect(), svg = document.querySelector('.diagrama');
+        const b = svg.getBBox({ stroke: true }), vb = svg.viewBox.baseVal, t = document.getElementById('tabela'), c = t.parentElement;
+        const alvos = [...document.querySelectorAll('[role=switch] .alvo')].map((a) => { const r = a.getBoundingClientRect(); return Math.min(r.width, r.height); });
+        return { sobra: document.documentElement.scrollWidth - ${tela.largura},
+          cortados: (() => {
+            const vis = [...document.querySelectorAll('button, select, a, h1, .titulo strong, .expressao span')].filter((e) => e.offsetWidth && !e.closest('.caixa-tabela') && e.textContent !== 'Ir para o conteúdo');
+            const saem = vis.filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > ${tela.largura} + 1; }).map((e) => e.textContent.slice(0, 20));
+            const t = document.querySelector('.titulo strong'), faixa = document.createRange(); faixa.selectNodeContents(t);
+            const a = faixa.getBoundingClientRect();
+            const cobre = [...document.querySelectorAll('.topo button, .topo select')].some((e) => { const b = e.getBoundingClientRect(); return b.width && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; });
+            return [...saem, ...(cobre ? ['título coberto'] : [])];
+          })(), tabela: t.scrollWidth - c.clientWidth,
+          fora: Math.max(vb.x - b.x, vb.y - b.y, b.x + b.width - vb.x - vb.width, b.y + b.height - vb.y - vb.height),
+          vaza: document.querySelector('.palco').scrollHeight - document.querySelector('.palco').clientHeight, alto: innerWidth > 1080 && ${escala} === 1 ? document.querySelector('.palco').getBoundingClientRect().bottom + scrollY - innerHeight : 0, alvo: Math.min(...alvos), h1: document.getElementById('nome').textContent };
+      })()`);
+      if (r.sobra > 0 || r.cortados.length || (escala === 1 && r.tabela > 1) || r.fora > 14 || r.alto > 0 || r.vaza > 1) ruins.push(`${v} a ${escala * 100}% ${JSON.stringify(r)}`);
+      if (r.alvo < menor) { menor = r.alvo; menorEm = v; }
+      if (escala === 1 || /xor.tr|bits=8|mux-8/.test(v)) { await new Promise((ok) => setTimeout(ok, 60)); await salvar(q, `todos-${nome}-${v.replace(/\W/g, '_')}${escala > 1 ? '-175' : ''}`); }
+    }
+    conferir(!ruins.length, `${nome}: ${visoes.length} visões cabem na tela`, `\n   ${ruins.join('\n   ')}`);
+    conferir(menor >= 36, `${nome}: menor área de clique ${menor.toFixed(0)} px (${menorEm})`);
+    conferir(!q.erros.length, `${nome}: componentes sem erros no console`, q.erros.join(' | '));
+  }));
+
+  await Promise.all([zoom(), SEQ ? interacoesSequenciais() : interacoesCombinacionais()]);
 } finally {
   await nav.fechar();
   servidor.close();

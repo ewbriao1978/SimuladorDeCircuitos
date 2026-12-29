@@ -10,8 +10,6 @@ export const CATALOGO = [...PORTAS_LOGICAS, MEIO_SOMADOR, SOMADOR_COMPLETO, SOMA
   COMPARADOR_IGUALDADE, COMPARADOR_MAGNITUDE, CELULA_IGUALDADE, CELULA_MAGNITUDE,
   MUX_2, MUX_4, MUX_8, DEMUX_2, DEMUX_4, DECODIFICADOR, CODIFICADOR, XOR_COM_NAND, MAIORIA, ALARME, DISPLAY, PARIDADE];
 
-export const TITULOS_TEXTOS = ['O que é?', 'Para que serve?', 'Como funciona?', 'Como é construído?', 'Exemplo prático', 'Exercício sugerido'];
-
 const prontas = new Map();
 /** Ficha pronta para uso. Fichas com várias larguras são criadas para `bits`. */
 export function fichaDe(id, bits) {

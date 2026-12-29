@@ -3,9 +3,11 @@
 # Uso: sh tools/conferir.sh [pasta-de-capturas]
 cd "$(dirname "$0")/.." || exit 1
 node tools/build.mjs || exit 1
-t="${TMPDIR:-/tmp}/lad-testes.txt"; v="${TMPDIR:-/tmp}/lad-navegador.txt"
-node --test tests/*.test.js >"$t" 2>&1 & a=$!
-timeout 60 node tools/verificar-site.mjs "$@" >"$v" 2>&1 & b=$!
-wait $a; ra=$?; wait $b; rb=$?
-grep -E '^(not ok|# (pass|fail))|error:' "$t"; grep -A4 -E '✗|Error|Nenhum' "$v"
-[ $ra -eq 0 ] && [ $rb -eq 0 ]
+d="${TMPDIR:-/tmp}"
+node --test tests/*.test.js >"$d/lad-testes.txt" 2>&1 & a=$!
+timeout 90 node tools/verificar-site.mjs combinacionais "$@" >"$d/lad-combinacionais.txt" 2>&1 & b=$!
+timeout 90 node tools/verificar-site.mjs sequenciais "$@" >"$d/lad-sequenciais.txt" 2>&1 & c=$!
+wait $a; ra=$?; wait $b; rb=$?; wait $c; rc=$?
+grep -E '^(not ok|# (pass|fail))|error:' "$d/lad-testes.txt"
+for p in combinacionais sequenciais; do echo "$p:"; grep -A12 -E '✗|Error|Nenhum' "$d/lad-$p.txt"; done
+[ $ra -eq 0 ] && [ $rb -eq 0 ] && [ $rc -eq 0 ]

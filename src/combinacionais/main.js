@@ -1,17 +1,18 @@
 // Página dos circuitos combinacionais: liga catálogo, núcleo e desenho.
 import { simular } from '../nucleo/netlist.js';
 import { resolverChaves } from '../nucleo/chaves.js';
-import { CATALOGO, TITULOS_TEXTOS, fichaDe } from '../componentes/catalogo.js';
+import { CATALOGO, fichaDe } from '../componentes/catalogo.js';
 import { iniciarAparencia, iniciarApresentacao } from '../ui/aparencia.js';
 import { desenharCircuito, pintarCircuito, ligarEntradas } from '../ui/desenho.js';
 import { dispor } from '../ui/disposicao.js';
 import { explicarPorta, explicarCmos } from './explicacao.js';
 import { htmlTabela, tabelaCompleta } from './tabela.js';
+import { zoomDoCircuito } from '../ui/zoom.js';
+import { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio } from '../ui/comum.js';
 
-const el = (id) => document.getElementById(id);
-const quadroEstreito = () => el('quadro').clientWidth < 600; // largura real: depende da tela e do tamanho da fonte
 const estado = { ficha: null, visao: 'porta', entradas: {}, anteriores: {}, desenho: null, etapa: -1, mexeu: false };
 const INICIAL = 'nand';
+const zoom = zoomDoCircuito(el('quadro'), el('zoom'));
 
 // ---------- endereço: #/nand/transistores?A=1&B=0 ou #/magnitude?bits=8&A7=1... ----------
 function lerEndereco() {
@@ -32,22 +33,6 @@ function gravarEndereco() {
   try { history.replaceState(null, '', `#/${ficha.id}${visao === 'transistores' ? '/transistores' : ''}?${params}`); } catch { /* endereço é só conveniência */ }
 }
 
-// ---------- menu ----------
-function montarMenu() {
-  const familias = Map.groupBy ? [...Map.groupBy(CATALOGO, (f) => f.familia)] : [...new Set(CATALOGO.map((f) => f.familia))].map((n) => [n, CATALOGO.filter((f) => f.familia === n)]);
-  el('menu-itens').innerHTML = familias.map(([nome, fs]) => `<details name="familia"><summary>${nome}</summary>${fs.map((f) => `<a href="#/${f.id}" data-id="${f.id}">${f.menu}</a>`).join('')}</details>`).join('');
-  el('menu-lista').innerHTML = familias.map(([nome, fs]) => `<optgroup label="${nome}">${fs.map((f) => `<option value="${f.id}">${f.menu}</option>`).join('')}</optgroup>`).join('');
-  el('menu-lista').onchange = (e) => { location.hash = `#/${e.target.value}`; };
-}
-function marcarMenu(id) {
-  el('menu-lista').value = id;
-  for (const d of el('menu-itens').children) d.open = false;
-  for (const a of el('menu-itens').querySelectorAll('a')) {
-    a.toggleAttribute('aria-current', a.dataset.id === id);
-    if (a.dataset.id === id) { a.setAttribute('aria-current', 'page'); a.parentElement.open = true; }
-  }
-}
-
 // ---------- montagem (uma vez por ficha, visão ou largura de tela) ----------
 function escolherDesenho(ficha, interna) {
   const estreito = estado.estreito;
@@ -61,7 +46,7 @@ function montar() {
   el('nome').textContent = ficha.nome;
   el('expressao').innerHTML = ficha.expressao;
   el('expressao').setAttribute('aria-label', ficha.expressaoFalada);
-  el('ficha').innerHTML = ficha.textos.map((c, i) => `<section><h2>${TITULOS_TEXTOS[i]}</h2><p>${c}</p></section>`).join('');
+  el('ficha').innerHTML = htmlTextos(ficha.textos);
   marcarMenu(ficha.id);
 
   el('abas').hidden = !ficha.cmos;
@@ -79,13 +64,14 @@ function montar() {
     titulo: interna ? `${ficha.nome} por dentro, em transistores CMOS` : `Circuito: ${ficha.nome}`,
     transistores: interna ? ficha.cmos.transistores : [], rotulos: ficha.rotulos,
   });
+  zoom.desenho(estado.desenho.caixa, `${ficha.id}/${ficha.bits}/${visao}`);
   ligarEntradas(el('quadro').firstElementChild, alternarEntrada, abrirBloco);
   el('modelo').hidden = !interna;
   document.querySelectorAll('[data-so]').forEach((n) => { n.hidden = n.dataset.so !== visao; });
   const curto = (l) => (ficha.rotulos?.[l] ? `${l} (${ficha.rotulos[l]})` : l);
   const letras = ficha.circuito.entradas.filter((e) => /^[A-Z]$/.test(e) && e !== 'P');
-  el('dica-teclas').textContent = `${letras.length ? ` No teclado, use ${letras.length > 1 ? `as teclas ${letras.slice(0, -1).map(curto).join(', ')} e ${curto(letras.at(-1))}` : `a tecla ${curto(letras[0])}`};` : ' No teclado,'} P abre a apresentação.`;
-  el('dica-blocos').textContent = ficha.blocosClicaveis ? ' Clique em um bloco para ver o que há dentro dele.' : '';
+  el('dica-teclas').textContent = letras.length ? ` Teclado: ${letras.map(curto).join(', ')}.` : '';
+  el('dica-blocos').textContent = ficha.blocosClicaveis ? ' e nos blocos' : '';
   el('tabela').classList.toggle('por-casos', !tabelaCompleta(ficha));
   estado.anteriores = {};
   montarTabela();
@@ -149,14 +135,9 @@ function prepararEtapa(etapa) {
 function avaliarDesafio(valores, cmos) {
   const { ficha, etapa } = estado, passos = ficha.desafio, atual = passos[etapa];
   const acertou = !!atual && estado.mexeu && !!atual.certo(valores, cmos);
-  el('desafio-passos').innerHTML = passos.map((p, i) => `<li class="${i < etapa || (i === etapa && acertou) ? 'feito' : i === etapa ? 'agora' : ''}"></li>`).join('');
-  passos.forEach((p, i) => { el('desafio-passos').children[i].textContent = p.pedido; });
-  el('desafio-retorno').textContent = !atual ? 'Mexa nas entradas e veja a resposta na hora.'
-    : acertou ? `Certo! ${atual.acerto}` : estado.mexeu ? atual.erro?.(valores, cmos) ?? `Ainda não. ${atual.dica}` : 'Clique nas entradas do circuito para tentar.';
-  const ultimo = etapa === passos.length - 1, botao = el('desafio-botao');
-  botao.hidden = !!atual && !acertou;
-  botao.textContent = !atual ? 'Começar' : ultimo ? 'Refazer o desafio' : 'Próxima tarefa';
-  botao.onclick = () => prepararEtapa(!atual || ultimo ? 0 : etapa + 1);
+  mostrarDesafio({ passos, etapa, acertou, preparar: prepararEtapa, encerrar: () => { estado.etapa = -1; atualizar(); },
+    retorno: !atual ? 'Mexa nas entradas e veja a resposta na hora.'
+      : acertou ? `Certo! ${atual.acerto}` : estado.mexeu ? atual.erro?.(valores, cmos) ?? `Ainda não. ${atual.dica}` : 'Clique nas entradas do circuito para tentar.' });
 }
 
 // ---------- eventos ----------
@@ -186,7 +167,7 @@ window.addEventListener('hashchange', () => { Object.assign(estado, lerEndereco(
 
 iniciarAparencia();
 iniciarApresentacao();
-montarMenu();
+montarMenu(CATALOGO);
 Object.assign(estado, lerEndereco());
 montar();
 new ResizeObserver(() => { if (quadroEstreito() !== estado.estreito) montar(); }).observe(el('quadro'));

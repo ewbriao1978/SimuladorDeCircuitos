@@ -1,0 +1,70 @@
+/* Circuitos sequenciais: comandos do clock, estado e diagrama temporal. */
+.bloco.fixo { cursor: default; } .bloco.fixo:hover .corpo { fill: var(--painel); }
+.bloco.grande .marca-pino { font-size: 26px; }
+.marca-pino { font-size: 19px; }
+.bloco:has(.marca-pino) .titulo-bloco { font-size: 21px; }
+.leitura b { font-family: inherit; white-space: normal; }
+.palco .quadro { min-height: 15rem; }
+.palco .leitura { min-height: 0; padding-block: .6rem; }
+.palco .leitura > p:first-child { min-height: 3em; }
+.comandos { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: 0 1rem .6rem; }
+.comandos .primario { min-width: 7rem; }
+.comandos button:disabled { opacity: .55; cursor: not-allowed; }
+.pulsos { margin-left: auto; font-size: .9rem; color: var(--suave); white-space: nowrap; }
+.pulsos b { font-family: var(--mono); color: var(--tinta); }
+
+.faixa-tempo { border-top: 1px solid var(--linha); padding: .35rem 1rem .4rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.faixa-tempo h2 { font-size: .95rem; }
+.legenda-tempo { font-size: .82rem; color: var(--suave); display: flex; flex-wrap: wrap; gap: 0 1rem; }
+.legenda-tempo i { display: inline-block; width: 1em; height: .8em; background: color-mix(in srgb, var(--peca) 28%, var(--painel)); }
+.legenda-tempo { margin-left: auto; align-self: center; } .faixa-tempo h2 { align-self: center; }
+#zoom-tempo input { width: 5.5rem; }
+@media (pointer: fine) { #zoom-tempo { margin-block: -.15rem; } #zoom-tempo :is(button, input) { min-height: 1.65rem; height: 1.65rem; } }
+#tempo { position: relative; flex: 1 0 100%; min-width: 0; overflow: hidden; }
+.convite { position: absolute; inset: 0 0 auto 9rem; top: 50%; transform: translateY(-50%); margin: 0; }
+.tempo { display: block; max-width: 100%; }
+.tempo .nome { font: 600 .85em var(--sans); text-anchor: end; fill: var(--tinta); }
+.tempo .numero { font: 700 .8em var(--mono); text-anchor: middle; fill: var(--tinta); }
+.tempo .seta { font: 700 .8em var(--sans); text-anchor: middle; fill: var(--tinta); }
+.tempo .aberto { fill: color-mix(in srgb, var(--peca) 28%, var(--painel)); }
+.tempo .captura { stroke: var(--peca); stroke-dasharray: 3 4; }
+.onda { fill: none; stroke-width: 2.5; stroke: var(--zero); }
+.onda[data-v="1"] { stroke: var(--um); stroke-width: 4; }
+.salto { stroke: var(--tinta); stroke-width: 1.5; }
+.palavra { fill: var(--painel); stroke: var(--tinta); stroke-width: 1.5; }
+.palavra[data-v="X"], .indefinido { fill: var(--x-fundo); stroke: var(--x); stroke-dasharray: 4 3; }
+
+.estado { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 1rem; margin: 0; text-align: center; }
+.estado dt { font-size: .82rem; color: var(--suave); } .estado dd { margin: 0; display: flex; }
+.estado b { font: 700 min(1.7rem, 8vw)/1.2 var(--mono); padding: 0 .12em; }
+.estado dd:has(b:nth-child(5)) b { font-size: min(1rem, 5vw); padding: 0; }
+.estado:has(b:nth-child(5)) { gap: 0 .6rem; }
+.estado b[data-v="1"] { color: var(--um); } .estado b[data-v="0"] { color: var(--zero); } .estado b[data-v="X"] { color: var(--x); }
+.nota { font-size: .85rem; color: var(--suave); margin-top: .5rem; }
+#bloco-excitacao { margin-top: 1.1rem; } #bloco-excitacao h2 { margin: 0; } #bloco-excitacao .nota { margin: .2rem 0; }
+#excitacao tbody tr, .tabela .parada { cursor: default; }
+.por-extenso { font-family: var(--sans); font-size: .92rem; }
+.tabela { font-size: 1rem; } .tabela td { padding-block: .3rem; }
+
+@container (max-width: 67.5rem) {
+  /* o circuito vem primeiro; os comandos ficam entre ele e o diagrama temporal */
+  .comandos { order: 1; padding-top: .2rem; } .faixa-tempo { order: 2; }
+  .palco { min-height: 0; } .centro { flex: none; } .palco .quadro { min-height: 0; }
+  .quadro, .quadro.ampliado { display: grid; align-content: safe center; justify-items: safe center; aspect-ratio: var(--larg, 2) / calc(var(--alt, 1) * max(1, var(--zoom, 1))); max-height: 74svh; }
+  .quadro .diagrama { position: static; height: auto; max-height: calc(74svh * var(--zoom, 1)); }
+}
+@container (max-width: 47.5rem) {
+  .comandos { padding-inline: .7rem; } .comandos > :is(button, select) { flex: 1 1 auto; padding-inline: .5rem; white-space: normal; }
+  .palco .quadro { min-height: 0; } .pulsos { margin: 0; }
+  .faixa-tempo { padding-inline: .7rem; } .legenda-tempo { margin: 0; } #zoom-tempo { flex: 1 0 100%; min-width: 0; } #zoom-tempo input { flex: 1; width: 4rem; }
+  .terminal .rotulo { font-size: 27px; } .bloco:has(.marca-pino:nth-of-type(3)) .marca-pino { font-size: 23px; }
+}
+[data-apresentar] .faixa-tempo { padding-block: .4rem; }
+@container (min-width: 47.51rem) {
+  [data-apresentar] :is(.comandos, .faixa-tempo) { order: 0; }
+  [data-apresentar] .palco { height: calc(100svh - 1.5rem); overflow: auto; }
+  [data-apresentar] .centro { flex: 1; } [data-apresentar] .palco .quadro { min-height: 0; display: block; aspect-ratio: auto; max-height: none; }
+  [data-apresentar] .quadro .diagrama { position: absolute; height: calc(100% * var(--zoom, 1)); max-height: none; }
+  [data-apresentar] #sair-apresentacao { margin-left: .5rem; }
+  [data-apresentar] .palco .leitura { padding-block: .3rem; } [data-apresentar] .palco > header { padding-block: .4rem; }
+}

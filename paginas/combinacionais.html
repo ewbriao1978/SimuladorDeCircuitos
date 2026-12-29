@@ -15,10 +15,18 @@
       <div class="grupo tamanhos" id="tamanhos" role="group" aria-label="Quantidade de bits"></div>
       <button id="sair-apresentacao" aria-label="Sair da apresentação" title="Esc">✕ Sair</button>
     </header>
+    <div class="tarefa" id="tarefa" hidden>
+      <p><strong id="tarefa-numero"></strong> <span id="tarefa-pedido"></span><small id="tarefa-retorno"></small></p>
+      <button id="tarefa-seguir" class="primario">Próxima tarefa</button>
+      <button id="tarefa-encerrar">Encerrar</button>
+    </div>
+    <div class="centro">
+    <div id="zoom"></div>
     <div class="quadro" id="quadro" role="tabpanel"></div>
     <div class="leitura">
       <p id="leitura" aria-live="polite"></p>
-      <p class="dica">Clique nas entradas para alternar entre 0 e 1.<span id="dica-blocos"></span><span class="teclas" id="dica-teclas"></span></p>
+      <p class="dica">Clique nas entradas<span id="dica-blocos"></span>.<span class="teclas" id="dica-teclas"></span></p>
+    </div>
     </div>
   </section>
   <div class="lateral">
@@ -48,3 +56,4 @@
   </dl>
 </details>
 <div class="painel ficha" id="ficha" style="margin-top:.75rem"></div>
+<nav class="vizinhos" id="vizinhos" aria-label="Componente anterior e próximo"></nav>

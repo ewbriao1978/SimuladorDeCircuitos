@@ -20,6 +20,11 @@ const PAGINAS = [
     voltar: '<a class="botao" href="../index.html" aria-label="Voltar ao início do laboratório">←<span class="so-largo"> Início</span></a>',
     apresentar: '<button id="apresentar" class="primario" title="Tecla P">Apresentar</button>',
     descricao: 'Portas lógicas por fora e por dentro: entradas interativas, tabela-verdade e transistores CMOS.' },
+  { destino: 'sequenciais', entrada: 'src/sequenciais/main.js', css: ['tokens', 'base', 'laboratorio', 'sequencial'], titulo: 'Circuitos Sequenciais — Laboratório de Arquitetura Digital',
+    nome: 'Circuitos Sequenciais', subtitulo: 'Laboratório de Arquitetura Digital',
+    voltar: '<a class="botao" href="../index.html" aria-label="Voltar ao início do laboratório">←<span class="so-largo"> Início</span></a>',
+    apresentar: '<button id="apresentar" class="primario" title="Tecla P">Apresentar</button>',
+    descricao: 'Latches, flip-flops, registradores e contadores com clock interativo, visão interna e diagrama temporal.' },
 ];
 
 function empacotar(entrada) {

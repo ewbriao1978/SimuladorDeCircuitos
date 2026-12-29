@@ -3,17 +3,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fichaDe } from '../src/componentes/catalogo.js';
+import { fichaSeq } from '../src/componentes/catalogo-sequencial.js';
 
 const ler = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 test('Guia do professor: links apontam para circuitos existentes', () => {
-  const links = [...ler('docs/guia-do-professor.md').matchAll(/#\/([\w-]+)(\/transistores)?(?:\?([^`]*))?`/g)];
-  assert.ok(links.length >= 10);
-  for (const [link, id, cmos, busca] of links) {
-    const params = new URLSearchParams(busca ?? ''), ficha = fichaDe(id, Number(params.get('bits')));
+  const links = [...ler('docs/guia-do-professor.md').matchAll(/`(\w+)\/index\.html[^#`]*#\/([\w-]+)(?:\/(transistores|dentro))?(?:\?([^`]*))?`/g)];
+  assert.ok(links.length >= 20);
+  for (const [link, pagina, id, visao, busca] of links) {
+    const params = new URLSearchParams(busca ?? ''), seq = pagina === 'sequenciais';
+    const ficha = seq ? fichaSeq(id, (p) => params.get(p)) : fichaDe(id, Number(params.get('bits')));
     assert.ok(ficha, link);
-    if (cmos) assert.ok(ficha.cmos, link);
-    for (const k of params.keys()) assert.ok(k === 'bits' ? ficha.larguras : ficha.circuito.entradas.includes(k), `${link}: ${k}`);
+    if (visao) assert.ok(seq ? visao === 'dentro' && !ficha.umaVisao : ficha.cmos, link);
+    for (const k of params.keys()) assert.ok(ficha.circuito.entradas.includes(k) || (seq ? k === 'Q' || k === ficha.opcoes?.param : k === 'bits' && ficha.larguras), `${link}: ${k}`);
   }
 });
 

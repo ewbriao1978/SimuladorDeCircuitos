@@ -4,7 +4,7 @@ Autor: Prof. Dr. Eduardo Wenzel Brião — IFRS Campus Rio Grande
 
 ## Primeiros passos
 
-1. Abra https://ewbriao1978.github.io/SimuladorDeCircuitos/ (ou `site/index.html`, se baixou os arquivos) e escolha **Circuitos combinacionais**.
+1. Abra https://ewbriao1978.github.io/SimuladorDeCircuitos/ (ou `site/index.html`, se baixou os arquivos) e escolha um laboratório. Comece por **Circuitos combinacionais**.
 2. Escolha um componente no menu. No celular, use a lista no alto da página.
 3. Clique ou toque nos quadrados: são as **entradas**. Os círculos são as **saídas**.
 4. Leia a frase abaixo do desenho. Ela explica a situação atual e muda a cada clique.
@@ -41,10 +41,28 @@ Em 4 bits, 5 + 3 tem V = 1 e Cout = 0. Já 15 + 1 tem Cout = 1 e V = 0. Experime
 
 NOT → AND → OR → NAND e NOR (com transistores) → XOR → meio somador → somador completo → somador de 4 bits → dois somadores ligados → comparadores → multiplexadores → decodificador → circuitos prontos.
 
+## Circuitos sequenciais: o circuito lembra
+
+A saída depende também do que aconteceu antes.
+
+- **Uma borda** muda o clock uma vez; **Um pulso** faz a subida e a descida; **Iniciar** faz o clock bater sozinho.
+- **Estado armazenado** mostra o valor antes e depois do último acontecimento.
+- No **diagrama temporal**, o tempo corre para a direita. A linha tracejada marca a borda em que o flip-flop captura; o fundo sombreado marca o latch aberto.
+- **Latch** acompanha a entrada enquanto CK = 1. **Flip-flop** olha a entrada só na borda.
+- **X** quer dizer que não dá para saber se o valor é 0 ou 1.
+
+Ordem sugerida: latch SR com NOR → latch D → flip-flop D (símbolo e por dentro) → Nível × borda → JK → T → registrador → deslocamento → contadores.
+
+## Aumentar e diminuir a imagem
+
+Use o slider, os botões − e + ou, no celular, a pinça com dois dedos. Com a imagem ampliada, arraste para ver o resto. Clicar na porcentagem volta ao tamanho ajustado à tela. O diagrama temporal tem o seu próprio slider: menor, ele mostra mais história.
+
 ## Desafios
 
-Clique em **Começar** no quadro Desafio. O circuito vai para uma situação inicial, e a resposta aparece assim que você mexe nas entradas. Tente prever o resultado antes de clicar.
+Clique em **Começar** no quadro Desafio. O circuito vai para uma situação inicial, e a resposta aparece assim que você mexe nas entradas. A tarefa e o retorno ficam acima do circuito até você clicar em **Encerrar**. Tente prever o resultado antes de clicar.
+
+No fim da página, **Anterior** e **Próximo** seguem a ordem do menu.
 
 ## Teclado
 
-`Tab` percorre entradas e blocos; `Enter` ou espaço aciona. Entradas de uma letra, como A e B, também respondem à própria tecla. `P` abre a apresentação e `Esc` sai.
+`Tab` percorre entradas e blocos; `Enter` ou espaço aciona. Entradas de uma letra, como A e B, também respondem à própria tecla. Nos sequenciais, `C` muda o clock. `+` e `-` mudam o zoom, e `0` volta a 100%. `P` abre a apresentação e `Esc` sai.

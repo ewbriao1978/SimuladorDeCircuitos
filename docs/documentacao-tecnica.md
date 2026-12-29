@@ -8,8 +8,8 @@ HTML, CSS e JavaScript puros, sem dependências, sem servidor e sem requisiçõe
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `src/nucleo/` | simulação, sem interface: portas (`logica.js`), circuitos (`netlist.js`) e transistores (`chaves.js`) |
-| `src/componentes/` | uma ficha por componente, reunidas em `catalogo.js`; transistores em `cmos.js` |
+| `src/nucleo/` | simulação, sem interface: portas (`logica.js`), circuitos (`netlist.js`), transistores (`chaves.js`) e circuitos com memória (`sessao.js`) |
+| `src/componentes/` | uma ficha por componente, reunidas em `catalogo.js` e `catalogo-sequencial.js`; transistores em `cmos.js` |
 | `src/ui/` | aparência, apresentação e desenho em SVG |
 | `src/<página>/main.js` | entrada de cada página |
 | `estilos/`, `paginas/` | CSS e modelos HTML |
@@ -23,12 +23,17 @@ HTML, CSS e JavaScript puros, sem dependências, sem servidor e sem requisiçõe
 
 - **Portas:** valores 0, 1 e X (indeterminado). Cada porta tem atraso de uma unidade; a simulação avança até estabilizar. Se os valores se repetem sem estabilizar, os fios que oscilam viram X.
 - **Hierarquia:** um elemento `BLOCO` contém outro circuito e é expandido em portas antes da simulação.
+- **Memória:** não há flip-flop pronto no simulador. Latches, flip-flops, registradores e contadores são portas com realimentação; cada simulação parte dos valores da anterior. `memoria: [{ q, nq }]` indica os pares realimentados, usados por `estadoInicial` para começar com um valor guardado.
+- **Clock:** `criarSessao` avança por acontecimento (uma borda ou uma mudança de entrada) e guarda as amostras do diagrama temporal. O tempo real só existe na página, no botão Iniciar.
+- **Indeterminado:** soltar as duas entradas de um latch ao mesmo tempo faz as portas oscilarem, e o resultado é X.
 - **CMOS:** cada transistor é uma chave. A saída é **deduzida** dos caminhos fechados até o VDD e o GND, nunca copiada da tabela-verdade. Assim, curto-circuito e saída flutuante podem ser detectados.
 
 ## Desenho
 
 - `disposicao.js` desenha qualquer circuito sem realimentação: distribui as portas em colunas e reduz cruzamentos.
 - `cadeia.js` desenha células de n bits e os dois somadores ligados.
+- `desenho-memoria.js` traz os desenhos com realimentação, registradores e contadores; `tempo.js`, o diagrama temporal.
+- `zoom.js` controla o tamanho das imagens; o quadro do circuito vira uma janela com rolagem acima de 100%.
 - Os desenhos em transistores são feitos à mão, em `cmos.js`.
 
 ## Criar um componente
@@ -49,7 +54,11 @@ HTML, CSS e JavaScript puros, sem dependências, sem servidor e sem requisiçõe
 | `cmos`, `desenho`, `rotulos`, `inicial` | opcionais |
 | `grupos`, `casos` | colunas e linhas da tabela, obrigatórios acima de 6 entradas |
 
+Nos sequenciais, a ficha vai para `latches.js` ou `registradores.js` e tem também `sinais` (linhas do diagrama temporal), `borda` ou `nivel`, `tabela`, `excitacao` e `dentro` (desenho). Cada desafio traz a `solucao`, que o teste executa.
+
 ## O que os testes conferem
+
+- Sequenciais: cada circuito, porta a porta, contra um modelo de comportamento escrito à parte, em milhares de mudanças sorteadas de forma repetível. Contadores, a partir de todos os estados. Tabelas características e de excitação, linha por linha.
 
 - Todas as combinações de entrada de cada componente com até 11 entradas. Acima disso (comparadores de 8 bits e somador de 8 bits), cerca de 1.500 casos sorteados de forma repetível.
 - Transistores: saída igual à da porta, sem curto e sem flutuar.

@@ -14,7 +14,7 @@ O aluno muda uma entrada e vê o sinal percorrer o circuito, da porta lógica at
 | Simulador | Conteúdo | Situação |
 | --- | --- | --- |
 | **Circuitos combinacionais** | portas lógicas, transistores CMOS, somadores, comparadores, multiplexadores, codificação e circuitos do dia a dia | pronto |
-| **Circuitos sequenciais** | latches, flip-flops, clock, registradores e contadores | em construção |
+| **Circuitos sequenciais** | latches, flip-flops por dentro, clock, diagrama temporal, registradores e contadores | pronto |
 | **Memória digital** | endereços, leitura, escrita, decodificador e matriz de células | em construção |
 
 ## Usar
@@ -23,7 +23,8 @@ Abra o [endereço online](https://ewbriao1978.github.io/SimuladorDeCircuitos/). 
 
 - Clique nas entradas para alternar entre 0 e 1.
 - Laranja e traço grosso indicam nível 1; azul e traço fino, nível 0.
-- **Por dentro do circuito** mostra os transistores; clicar em um bloco abre o que há dentro dele.
+- **Por dentro** mostra os transistores de uma porta ou as partes de um flip-flop; clicar em um bloco abre o que há dentro dele.
+- O **slider** junto ao circuito diminui ou amplia a imagem, de 50% a 300%; arraste para percorrê-la.
 - **Apresentar** (tecla P) amplia o circuito para projetor ou TV.
 - O tamanho da fonte e o tema (claro, escuro ou alto contraste) ficam no cabeçalho.
 
@@ -43,6 +44,21 @@ Cada um traz tabela-verdade, explicação da situação atual, textos didáticos
 | Por dentro da XOR | Display de 7 segmentos |
 | --- | --- |
 | ![Transistores CMOS da porta XOR](docs/imagens/xor-transistores.png) | ![Circuito do display de 7 segmentos](docs/imagens/display-7-segmentos.png) |
+
+## Circuitos sequenciais
+
+| Grupo | Componentes |
+| --- | --- |
+| Latches | SR com NOR, SR com NAND, SR com clock e D |
+| Flip-flops | D, D com Limpa, SR, JK e T, com a visão interna mestre-escravo; comparação entre nível, subida e descida |
+| Registradores | registrador com carga e limpeza e registrador de deslocamento, com 4 ou 8 bits |
+| Contadores | crescente, decrescente e de módulo 2 a 16 |
+
+O clock avança sozinho (0,5 a 4 Hz), por borda ou por pulso. O diagrama temporal acompanha cada mudança, e cada flip-flop traz a tabela característica e a de excitação.
+
+| Flip-flop JK por dentro | Contador e diagrama temporal |
+| --- | --- |
+| ![Flip-flop JK mestre-escravo](docs/imagens/flip-flop-jk.png) | ![Contador crescente com diagrama temporal](docs/imagens/contador.png) |
 
 ## Documentação
 

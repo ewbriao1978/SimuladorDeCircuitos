@@ -1450,8 +1450,6 @@ const CATALOGO = [...PORTAS_LOGICAS, MEIO_SOMADOR, SOMADOR_COMPLETO, SOMADOR_4, 
   COMPARADOR_IGUALDADE, COMPARADOR_MAGNITUDE, CELULA_IGUALDADE, CELULA_MAGNITUDE,
   MUX_2, MUX_4, MUX_8, DEMUX_2, DEMUX_4, DECODIFICADOR, CODIFICADOR, XOR_COM_NAND, MAIORIA, ALARME, DISPLAY, PARIDADE];
 
-const TITULOS_TEXTOS = ['O que é?', 'Para que serve?', 'Como funciona?', 'Como é construído?', 'Exemplo prático', 'Exercício sugerido'];
-
 const prontas = new Map();
 /** Ficha pronta para uso. Fichas com várias larguras são criadas para `bits`. */
 function fichaDe(id, bits) {
@@ -1462,7 +1460,7 @@ function fichaDe(id, bits) {
   if (!prontas.has(chave)) prontas.set(chave, { ...base, ...base.criar(n), bits: n });
   return prontas.get(chave);
 }
-return { CATALOGO, TITULOS_TEXTOS, fichaDe };
+return { CATALOGO, fichaDe };
 })();
 
 // ===== src/ui/aparencia.js =====
@@ -1540,6 +1538,7 @@ const FORMATOS = {
   cima: { alvo: [-42, -62, 84, 100], texto: 'y="-42"' },
   cadeia: { alvo: [-44, -46, 88, 88], texto: 'y="-36"' },
   baixo: { texto: 'y="50"' },
+  ladoAlto: { alvo: [-84, -44, 122, 88], texto: 'x="-42" y="7" style="text-anchor:end"' },
   lado: { alvo: [-84, -36, 122, 72], texto: 'x="-42" y="7" style="text-anchor:end"', saida: 'x="42" y="7" style="text-anchor:start"' },
 };
 
@@ -1557,13 +1556,21 @@ const transistorSvg = ({ id, x, y }, { tipo, porta }) => `<g class="mos" data-mo
   <path class="canal canal-aberto" d="M18-40V-24H0V-10M18 40V24H0V10"/><path class="canal canal-fechado" d="M18-40V-24H0V24H18V40"/>
   <text x="32" y="-3">${id}</text><text class="estado" x="32" y="19"></text></g>`;
 
+/** Entrada de clock sensível a borda: triângulo; o círculo indica borda de descida. */
+function clockSvg({ lado, pos, bolha }, w, h) {
+  const [x, y] = lado === 'baixo' ? [pos, h / 2] : [-w / 2, pos];
+  const tri = lado === 'baixo' ? `M${x - 9} ${y}L${x} ${y - 14}L${x + 9} ${y}` : `M${x} ${y - 10}L${x + 16} ${y}L${x} ${y + 10}`;
+  return `<path class="corpo vazado" style="stroke-width:3" d="${tri}"/>${bolha ? `<circle class="corpo" style="stroke-width:3" cx="${x - 7}" cy="${y}" r="7"/>` : ''}`;
+}
+
 function blocoSvg(b) {
   const { x, y, w, h } = b;
   const pinos = b.simples ? '' : [...b.entra.map((p) => `<text class="pino" x="${-w / 2 + 7}" y="${p.dy + 5}">${escapar(p.pino)}</text>`),
     ...b.sai.map((p) => `<text class="pino" x="${w / 2 - 7}" y="${p.dy + 5}" style="text-anchor:end">${escapar(p.pino)}</text>`)].join('');
-  return `<g class="bloco" data-bloco="${b.id}" role="link" tabindex="0" aria-label="Abrir: ${escapar(b.nome)}" transform="translate(${x} ${y})">
+  const abre = b.ficha || b.id === 'simbolo'; // só é clicável o bloco que tem o que mostrar
+  return `<g class="bloco${abre ? '' : ' fixo'}${b.grande ? ' grande' : ''}" data-bloco="${b.id}" ${abre ? `role="link" tabindex="0" aria-label="Abrir: ${escapar(b.nome)}"` : ''} transform="translate(${x} ${y})">
     <rect class="corpo" style="stroke-width:3" x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="4"/>
-    <text class="titulo-bloco" y="${b.simples ? 9 : -h / 2 + 22}">${escapar(b.titulo)}</text>${pinos}${(b.marcas ?? []).map((m) => `<text class="marca-pino" x="${m.x}" y="${m.y}" style="text-anchor:${m.x < 0 ? 'start' : 'end'}">${m.texto}</text>`).join('')}</g>`;
+    <text class="titulo-bloco" y="${b.tituloY ?? (b.simples ? 9 : -h / 2 + 22)}">${escapar(b.titulo)}</text>${pinos}${(b.marcas ?? []).map((m) => `<text class="marca-pino" x="${m.x}" y="${m.y}" style="text-anchor:${m.meio ? 'middle' : m.x < 0 ? 'start' : 'end'}">${escapar(m.texto)}</text>`).join('')}${b.clockPino ? clockSvg(b.clockPino, w, h) : ''}</g>`;
 }
 
 function desenharCircuito(desenho, { titulo, transistores = [], rotulos = {} }) {
@@ -1578,7 +1585,7 @@ function desenharCircuito(desenho, { titulo, transistores = [], rotulos = {} }) 
     ${cada(desenho.blocos, blocoSvg)}
     ${cada(desenho.transistores, (t) => transistorSvg(t, tipos[t.id]))}
     ${cada(desenho.etiquetas, (e) => `<g class="etiqueta" data-net="${e.net}" transform="translate(${e.x} ${e.y})"><rect x="-18" y="-15" width="36" height="30" rx="4"/><text y="7">${escapar(e.texto ?? rotulos[e.net] ?? e.net)}</text></g>`)}
-    ${cada(desenho.medidores, (m) => `<g class="etiqueta" data-net="${m.net}" transform="translate(${m.x} ${m.y})"><rect x="-16" y="-16" width="32" height="32" rx="16"/><text class="valor" y="7"></text><text class="nome-medidor" y="-24">${m.nome}</text></g>`)}
+    ${cada(desenho.medidores, (m) => `<g class="etiqueta" data-net="${m.net}" transform="translate(${m.x} ${m.y})"><rect x="-16" y="-16" width="32" height="32" rx="16"/><text class="valor" y="7"></text><text class="nome-medidor" y="${m.embaixo ? 36 : -24}">${m.nome}</text></g>`)}
     ${cada(desenho.entradas, (t) => terminalSvg(t, true, rotulos))}${cada(desenho.saidas, (t) => terminalSvg(t, false, rotulos))}
   </svg>`;
 }
@@ -1711,22 +1718,193 @@ function porCasos({ circuito, grupos, casos }, atuais) {
 return { tabelaCompleta, htmlTabela };
 })();
 
+// ===== src/ui/zoom.js =====
+modulos['src/ui/zoom.js'] = (() => {
+// Zoom das imagens: controle com slider e, no circuito, arraste, pinça,
+// Ctrl + roda do mouse e teclas. 100% = imagem ajustada ao quadro.
+const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
+
+/** Monta − slider + 100% em `caixa`. `aoMudar(fator)` é chamado a cada mudança. */
+function controleDeZoom(caixa, { nome, min = 50, max = 300, aoMudar }) {
+  caixa.classList.add('zoom');
+  caixa.setAttribute('role', 'group');
+  caixa.setAttribute('aria-label', `Zoom: ${nome}`);
+  caixa.innerHTML = `<span aria-hidden="true">Zoom</span><button data-z="-" aria-label="Diminuir ${nome}" title="Diminuir">−</button>
+    <input type="range" min="${min}" max="${max}" step="5" value="100" aria-label="Tamanho: ${nome}">
+    <button data-z="+" aria-label="Aumentar ${nome}" title="Aumentar">+</button>
+    <button data-z="0" class="zoom-valor" title="Voltar ao tamanho ajustado"></button>`;
+  const faixa = caixa.querySelector('input'), [menos, mais, valor] = caixa.querySelectorAll('button');
+  const c = {
+    fator: 1,
+    definir(porcento, ponto) {
+      const p = limitar(Math.round(porcento), min, max);
+      c.fator = p / 100;
+      faixa.value = p;
+      faixa.setAttribute('aria-valuetext', `${p}%`);
+      faixa.style.setProperty('--cheio', `${((p - min) / (max - min)) * 100}%`);
+      valor.textContent = `${p}%`;
+      valor.setAttribute('aria-label', `${p}%. Voltar ao tamanho ajustado`);
+      menos.disabled = p === min; mais.disabled = p === max;
+      aoMudar(c.fator, ponto);
+    },
+    passo: (sinal) => c.definir((Math.round(c.fator * 4) + sinal) * 25), // de 25 em 25
+  };
+  faixa.oninput = () => c.definir(Number(faixa.value));
+  menos.onclick = () => c.passo(-1);
+  mais.onclick = () => c.passo(1);
+  valor.onclick = () => c.definir(100);
+  return c;
+}
+
+/** Zoom do circuito. O quadro vira uma janela com rolagem sobre o desenho ampliado. */
+function zoomDoCircuito(quadro, caixa) {
+  let chaveAtual;
+  const controle = controleDeZoom(caixa, { nome: 'circuito', aoMudar(fator, ponto) {
+    const svg = quadro.firstElementChild, q = quadro.getBoundingClientRect();
+    // o ponto sob o cursor (ou o centro) continua no mesmo lugar
+    const alvo = ponto ?? { x: q.left + q.width / 2, y: q.top + q.height / 2 };
+    const a = svg?.getBoundingClientRect();
+    quadro.style.setProperty('--zoom', fator);
+    quadro.classList.toggle('ampliado', fator > 1);
+    if (fator > 1) quadro.tabIndex = 0; else quadro.removeAttribute('tabindex'); // setas rolam a imagem
+    if (!a?.width) return;
+    const d = svg.getBoundingClientRect(), centro = quadro.getBoundingClientRect();
+    if (!ponto) alvo.y = q.top + q.height / 2;
+    quadro.scrollLeft += d.left + ((alvo.x - a.left) / a.width) * d.width - alvo.x;
+    quadro.scrollTop += d.top + ((alvo.y - a.top) / a.height) * d.height - (ponto ? alvo.y : centro.top + centro.height / 2);
+  } });
+
+  quadro.addEventListener('wheel', (e) => { // no touchpad, a pinça chega como Ctrl + roda
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    controle.definir(controle.fator * 100 * Math.exp(-limitar(e.deltaY, -50, 50) * 0.006), { x: e.clientX, y: e.clientY });
+  }, { passive: false });
+
+  let pinca = null;
+  const medir = ([a, b]) => ({ d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+  quadro.addEventListener('touchstart', (e) => { if (e.touches.length === 2) pinca = { inicio: medir(e.touches).d, fator: controle.fator }; }, { passive: true });
+  quadro.addEventListener('touchmove', (e) => {
+    if (!pinca || e.touches.length !== 2) return;
+    e.preventDefault();
+    const m = medir(e.touches);
+    controle.definir(pinca.fator * 100 * (m.d / pinca.inicio), m);
+  }, { passive: false });
+  for (const fim of ['touchend', 'touchcancel']) quadro.addEventListener(fim, () => { pinca = null; });
+
+  // arrastar com o mouse; um clique sem movimento continua acionando as entradas
+  let arraste = null, arrastou = false;
+  quadro.addEventListener('pointerdown', (e) => {
+    arrastou = false;
+    if (e.pointerType === 'mouse' && e.button === 0 && controle.fator > 1) arraste = { x: e.clientX, y: e.clientY, l: quadro.scrollLeft, t: quadro.scrollTop };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!arraste) return;
+    const dx = e.clientX - arraste.x, dy = e.clientY - arraste.y;
+    if (!arrastou && Math.hypot(dx, dy) < 5) return;
+    arrastou = true;
+    quadro.classList.add('arrastando');
+    quadro.scrollLeft = arraste.l - dx; quadro.scrollTop = arraste.t - dy;
+  });
+  for (const fim of ['pointerup', 'pointercancel']) window.addEventListener(fim, () => { arraste = null; quadro.classList.remove('arrastando'); });
+  quadro.addEventListener('click', (e) => { if (arrastou) { e.stopPropagation(); arrastou = false; } }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('select, input, textarea')) return;
+    if (e.key === '+' || e.key === '=') controle.passo(1);
+    else if (e.key === '-') controle.passo(-1);
+    else if (e.key === '0') controle.definir(100);
+  });
+  controle.definir(100);
+  return {
+    /** Informa o desenho novo. Outro componente (`chave`) volta a 100%. */
+    desenho([, , largura, altura], chave) {
+      quadro.style.setProperty('--larg', largura);
+      quadro.style.setProperty('--alt', altura);
+      if (chave !== chaveAtual) { chaveAtual = chave; controle.definir(100); }
+    },
+  };
+}
+return { controleDeZoom, zoomDoCircuito };
+})();
+
+// ===== src/ui/comum.js =====
+modulos['src/ui/comum.js'] = (() => {
+// O que as páginas de laboratório têm em comum: menu de componentes e desafio.
+const el = (id) => document.getElementById(id);
+const quadroEstreito = () => el('quadro').offsetWidth < 600; // largura real: depende da tela e do tamanho da fonte
+const TITULOS_TEXTOS = ['O que é?', 'Para que serve?', 'Como funciona?', 'Como é construído?', 'Exemplo prático', 'Exercício sugerido'];
+const htmlTextos = (textos) => textos.map((c, i) => `<section><h2>${TITULOS_TEXTOS[i]}</h2><p>${c}</p></section>`).join('');
+
+let itens = [];
+let tituloDaPagina = '';
+function montarMenu(catalogo) {
+  itens = catalogo;
+  tituloDaPagina = document.title;
+  el('vizinhos').onclick = (e) => { if (e.target.closest('a')) scrollTo(0, 0); };
+  const familias = [...new Set(catalogo.map((f) => f.familia))].map((n) => [n, catalogo.filter((f) => f.familia === n)]);
+  el('menu-itens').innerHTML = familias.map(([nome, fs]) => `<details name="familia"><summary>${nome}</summary>${fs.map((f) => `<a href="#/${f.id}" data-id="${f.id}">${f.menu}</a>`).join('')}</details>`).join('');
+  el('menu-lista').innerHTML = familias.map(([nome, fs]) => `<optgroup label="${nome}">${fs.map((f) => `<option value="${f.id}">${f.menu}</option>`).join('')}</optgroup>`).join('');
+  el('menu-lista').onchange = (e) => { location.hash = `#/${e.target.value}`; };
+}
+function marcarMenu(id) {
+  const i = itens.findIndex((f) => f.id === id), ligar = (f, rotulo, seta) => (f ? `<a class="botao" href="#/${f.id}"><small>${rotulo}</small>${seta(f.menu)}</a>` : '<span></span>');
+  document.title = `${itens[i].nome} — ${tituloDaPagina}`;
+  el('vizinhos').innerHTML = ligar(itens[i - 1], 'Anterior', (t) => `← ${t}`) + ligar(itens[i + 1], 'Próximo', (t) => `${t} →`);
+  el('menu-lista').value = id;
+  for (const d of el('menu-itens').children) d.open = false;
+  for (const a of el('menu-itens').querySelectorAll('a')) {
+    a.toggleAttribute('aria-current', a.dataset.id === id);
+    if (a.dataset.id === id) { a.setAttribute('aria-current', 'page'); a.parentElement.open = true; }
+  }
+}
+
+/** Traz o circuito para a tela se ele estiver fora dela. */
+function mostrarCircuito() {
+  const palco = document.querySelector('.palco'), { top } = palco.getBoundingClientRect();
+  if (top < 0 || top > innerHeight * 0.4) palco.scrollIntoView({ block: 'start' });
+}
+
+/** Mostra as tarefas e o retorno. `preparar(i)` inicia a tarefa i; etapa -1 = ainda não começou. */
+function mostrarDesafio({ passos, etapa, acertou, retorno, preparar, encerrar }) {
+  el('desafio-passos').innerHTML = passos.map((p, i) => `<li class="${i < etapa || (i === etapa && acertou) ? 'feito' : i === etapa ? 'agora' : ''}"></li>`).join('');
+  passos.forEach((p, i) => { el('desafio-passos').children[i].textContent = p.pedido; });
+  if (el('desafio-retorno').textContent !== retorno) el('desafio-retorno').textContent = retorno;
+  const comecou = etapa >= 0, ultimo = etapa === passos.length - 1, botao = el('desafio-botao');
+  botao.hidden = comecou && !acertou;
+  botao.textContent = !comecou ? 'Começar' : ultimo ? 'Refazer o desafio' : 'Próxima tarefa';
+  const seguir = () => { preparar(!comecou || ultimo ? 0 : etapa + 1); mostrarCircuito(); };
+  botao.onclick = seguir;
+  // a tarefa em andamento acompanha o circuito, onde quer que o quadro Desafio esteja
+  el('tarefa').hidden = !comecou;
+  if (!comecou) return;
+  el('tarefa').classList.toggle('certa', !!acertou);
+  el('tarefa-numero').textContent = `Tarefa ${etapa + 1} de ${passos.length}`;
+  el('tarefa-pedido').textContent = passos[etapa].pedido;
+  el('tarefa-retorno').textContent = retorno;
+  el('tarefa-seguir').hidden = !acertou || ultimo;
+  el('tarefa-seguir').onclick = seguir;
+  el('tarefa-encerrar').onclick = encerrar;
+}
+return { el, quadroEstreito, TITULOS_TEXTOS, htmlTextos, montarMenu, marcarMenu, mostrarCircuito, mostrarDesafio };
+})();
+
 // ===== src/combinacionais/main.js =====
 modulos['src/combinacionais/main.js'] = (() => {
 // Página dos circuitos combinacionais: liga catálogo, núcleo e desenho.
 const { simular } = modulos['src/nucleo/netlist.js'];
 const { resolverChaves } = modulos['src/nucleo/chaves.js'];
-const { CATALOGO, TITULOS_TEXTOS, fichaDe } = modulos['src/componentes/catalogo.js'];
+const { CATALOGO, fichaDe } = modulos['src/componentes/catalogo.js'];
 const { iniciarAparencia, iniciarApresentacao } = modulos['src/ui/aparencia.js'];
 const { desenharCircuito, pintarCircuito, ligarEntradas } = modulos['src/ui/desenho.js'];
 const { dispor } = modulos['src/ui/disposicao.js'];
 const { explicarPorta, explicarCmos } = modulos['src/combinacionais/explicacao.js'];
 const { htmlTabela, tabelaCompleta } = modulos['src/combinacionais/tabela.js'];
+const { zoomDoCircuito } = modulos['src/ui/zoom.js'];
+const { el, quadroEstreito, htmlTextos, montarMenu, marcarMenu, mostrarDesafio } = modulos['src/ui/comum.js'];
 
-const el = (id) => document.getElementById(id);
-const quadroEstreito = () => el('quadro').clientWidth < 600; // largura real: depende da tela e do tamanho da fonte
 const estado = { ficha: null, visao: 'porta', entradas: {}, anteriores: {}, desenho: null, etapa: -1, mexeu: false };
 const INICIAL = 'nand';
+const zoom = zoomDoCircuito(el('quadro'), el('zoom'));
 
 // ---------- endereço: #/nand/transistores?A=1&B=0 ou #/magnitude?bits=8&A7=1... ----------
 function lerEndereco() {
@@ -1747,22 +1925,6 @@ function gravarEndereco() {
   try { history.replaceState(null, '', `#/${ficha.id}${visao === 'transistores' ? '/transistores' : ''}?${params}`); } catch { /* endereço é só conveniência */ }
 }
 
-// ---------- menu ----------
-function montarMenu() {
-  const familias = Map.groupBy ? [...Map.groupBy(CATALOGO, (f) => f.familia)] : [...new Set(CATALOGO.map((f) => f.familia))].map((n) => [n, CATALOGO.filter((f) => f.familia === n)]);
-  el('menu-itens').innerHTML = familias.map(([nome, fs]) => `<details name="familia"><summary>${nome}</summary>${fs.map((f) => `<a href="#/${f.id}" data-id="${f.id}">${f.menu}</a>`).join('')}</details>`).join('');
-  el('menu-lista').innerHTML = familias.map(([nome, fs]) => `<optgroup label="${nome}">${fs.map((f) => `<option value="${f.id}">${f.menu}</option>`).join('')}</optgroup>`).join('');
-  el('menu-lista').onchange = (e) => { location.hash = `#/${e.target.value}`; };
-}
-function marcarMenu(id) {
-  el('menu-lista').value = id;
-  for (const d of el('menu-itens').children) d.open = false;
-  for (const a of el('menu-itens').querySelectorAll('a')) {
-    a.toggleAttribute('aria-current', a.dataset.id === id);
-    if (a.dataset.id === id) { a.setAttribute('aria-current', 'page'); a.parentElement.open = true; }
-  }
-}
-
 // ---------- montagem (uma vez por ficha, visão ou largura de tela) ----------
 function escolherDesenho(ficha, interna) {
   const estreito = estado.estreito;
@@ -1776,7 +1938,7 @@ function montar() {
   el('nome').textContent = ficha.nome;
   el('expressao').innerHTML = ficha.expressao;
   el('expressao').setAttribute('aria-label', ficha.expressaoFalada);
-  el('ficha').innerHTML = ficha.textos.map((c, i) => `<section><h2>${TITULOS_TEXTOS[i]}</h2><p>${c}</p></section>`).join('');
+  el('ficha').innerHTML = htmlTextos(ficha.textos);
   marcarMenu(ficha.id);
 
   el('abas').hidden = !ficha.cmos;
@@ -1794,13 +1956,14 @@ function montar() {
     titulo: interna ? `${ficha.nome} por dentro, em transistores CMOS` : `Circuito: ${ficha.nome}`,
     transistores: interna ? ficha.cmos.transistores : [], rotulos: ficha.rotulos,
   });
+  zoom.desenho(estado.desenho.caixa, `${ficha.id}/${ficha.bits}/${visao}`);
   ligarEntradas(el('quadro').firstElementChild, alternarEntrada, abrirBloco);
   el('modelo').hidden = !interna;
   document.querySelectorAll('[data-so]').forEach((n) => { n.hidden = n.dataset.so !== visao; });
   const curto = (l) => (ficha.rotulos?.[l] ? `${l} (${ficha.rotulos[l]})` : l);
   const letras = ficha.circuito.entradas.filter((e) => /^[A-Z]$/.test(e) && e !== 'P');
-  el('dica-teclas').textContent = `${letras.length ? ` No teclado, use ${letras.length > 1 ? `as teclas ${letras.slice(0, -1).map(curto).join(', ')} e ${curto(letras.at(-1))}` : `a tecla ${curto(letras[0])}`};` : ' No teclado,'} P abre a apresentação.`;
-  el('dica-blocos').textContent = ficha.blocosClicaveis ? ' Clique em um bloco para ver o que há dentro dele.' : '';
+  el('dica-teclas').textContent = letras.length ? ` Teclado: ${letras.map(curto).join(', ')}.` : '';
+  el('dica-blocos').textContent = ficha.blocosClicaveis ? ' e nos blocos' : '';
   el('tabela').classList.toggle('por-casos', !tabelaCompleta(ficha));
   estado.anteriores = {};
   montarTabela();
@@ -1864,14 +2027,9 @@ function prepararEtapa(etapa) {
 function avaliarDesafio(valores, cmos) {
   const { ficha, etapa } = estado, passos = ficha.desafio, atual = passos[etapa];
   const acertou = !!atual && estado.mexeu && !!atual.certo(valores, cmos);
-  el('desafio-passos').innerHTML = passos.map((p, i) => `<li class="${i < etapa || (i === etapa && acertou) ? 'feito' : i === etapa ? 'agora' : ''}"></li>`).join('');
-  passos.forEach((p, i) => { el('desafio-passos').children[i].textContent = p.pedido; });
-  el('desafio-retorno').textContent = !atual ? 'Mexa nas entradas e veja a resposta na hora.'
-    : acertou ? `Certo! ${atual.acerto}` : estado.mexeu ? atual.erro?.(valores, cmos) ?? `Ainda não. ${atual.dica}` : 'Clique nas entradas do circuito para tentar.';
-  const ultimo = etapa === passos.length - 1, botao = el('desafio-botao');
-  botao.hidden = !!atual && !acertou;
-  botao.textContent = !atual ? 'Começar' : ultimo ? 'Refazer o desafio' : 'Próxima tarefa';
-  botao.onclick = () => prepararEtapa(!atual || ultimo ? 0 : etapa + 1);
+  mostrarDesafio({ passos, etapa, acertou, preparar: prepararEtapa, encerrar: () => { estado.etapa = -1; atualizar(); },
+    retorno: !atual ? 'Mexa nas entradas e veja a resposta na hora.'
+      : acertou ? `Certo! ${atual.acerto}` : estado.mexeu ? atual.erro?.(valores, cmos) ?? `Ainda não. ${atual.dica}` : 'Clique nas entradas do circuito para tentar.' });
 }
 
 // ---------- eventos ----------
@@ -1901,7 +2059,7 @@ window.addEventListener('hashchange', () => { Object.assign(estado, lerEndereco(
 
 iniciarAparencia();
 iniciarApresentacao();
-montarMenu();
+montarMenu(CATALOGO);
 Object.assign(estado, lerEndereco());
 montar();
 new ResizeObserver(() => { if (quadroEstreito() !== estado.estreito) montar(); }).observe(el('quadro'));

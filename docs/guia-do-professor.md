@@ -70,6 +70,14 @@ Para inserir em outra página por `iframe`, use `combinacionais/index.html?embed
 
 As missões não são trancadas: envie o link de qualquer uma. O progresso fica só no navegador do aluno, sem envio de dados, e por isso não serve como registro de nota ou presença.
 
+## Da memória ao Neander
+
+O laboratório termina apontando para o Neander-IFRS: na página inicial, no fim da trilha e na página da memória. Para fazer a passagem em aula:
+
+1. Abra `memoria/index.html#/ler-escrever?ex=programa&base=hex` e mostre que LDA, ADD, STA e HLT estão guardados como números.
+2. Pergunte quem vai ler essas posições, e em que ordem.
+3. No Neander-IFRS, abra o exemplo "Soma de duas variáveis", clique em Montar e avance com Micro. O MAR agora se chama REM, e o MDR, RDM.
+
 ## Seis roteiros
 
 ### 1. Da porta ao transistor

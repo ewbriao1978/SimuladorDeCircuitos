@@ -184,6 +184,7 @@ async function trilha() {
   }
   conferir((await texto('#progresso-texto')).startsWith('13 de 13') && !(await p.avaliar(`document.getElementById('completa').hidden`)), 'trilha completa registrada', await texto('#progresso-texto'));
   await salvar(p, 'trilha-completa', true);
+  conferir((await p.avaliar(`document.getElementById('continuar').href`)).endsWith('/neander-ifrs.html'), 'fim da trilha leva ao Neander');
   await p.clicar('#zerar'); await p.clicar('#zerar'); conferir(await texto('#progresso-texto') === '13 missões curtas', 'recomeçar pede confirmação e zera');
   await p.abrir(`${base}combinacionais/index.html#/and`); await p.clicar('#desafio-botao');
   conferir((await texto('#tarefa-numero')).startsWith('Tarefa 1'), 'fora da trilha, o desafio comum continua igual');
@@ -196,6 +197,10 @@ async function trilha() {
   await p.abrir(`${base}memoria/index.html?missao=escrever-ler#/ler-escrever`); await p.avaliar(`(() => { const s = document.getElementById('exemplo'); s.value = 'mensagem'; s.onchange({ target: s }); })()`);
   await digitar('endereco', 5); await p.clicar('[data-op=READ]'); await operar();
   conferir((await texto('#tarefa-retorno')).includes('Escrever'), 'missão da memória exige uma escrita do aluno', await texto('#tarefa-retorno'));
+  await p.abrir(`${base}memoria/index.html?missao=refresh#/sram-dram`);
+  conferir(await p.avaliar(`document.querySelector('#vizinhos a:last-child').href.endsWith('/neander-ifrs.html')`), 'último tópico da memória aponta para o Neander');
+  await p.clicar('#ponte ol a'); await espera(400);
+  conferir(await p.avaliar(`document.getElementById('exemplo').value === 'programa' && document.querySelectorAll('#tabela tbody td.div span')[0].textContent === '20' && !!document.querySelector('#nota-tabela a')`), 'a ponte abre o programa do Neander na memória');
   await p.abrir(`${base}combinacionais/index.html?missao=and#/and`); await por({ A: 1, B: 1 }); await chave('A');
   conferir(!(await p.avaliar(`document.getElementById('tarefa-seguir').hidden`)), 'explorar depois do acerto mantém “Próxima missão”');
   conferir(!p.erros.length, 'trilha sem erros no console', p.erros.join(' | '));

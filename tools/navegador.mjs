@@ -52,6 +52,12 @@ export async function abrirNavegador(executavel = process.env.CHROME || 'google-
         const carregou = new Promise((ok) => { const o = (m) => { if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') { ouvintes.delete(o); ok(); } }; ouvintes.add(o); });
         await cmd('Page.navigate', { url: endereco });
         await carregou;
+        // O aviso pode ter sido o da página em branco: espera a página pedida terminar de carregar.
+        for (let i = 0; endereco !== 'about:blank' && i < 200; i++) {
+          const r = await cmd('Runtime.evaluate', { expression: `location.href !== 'about:blank' && document.readyState === 'complete'`, returnByValue: true }).catch(() => null);
+          if (r?.result?.value) break;
+          await new Promise((ok) => setTimeout(ok, 50));
+        }
         await new Promise((ok) => setTimeout(ok, 250));
       },
       async clicar(seletor) {

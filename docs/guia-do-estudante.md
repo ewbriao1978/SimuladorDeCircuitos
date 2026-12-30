@@ -17,6 +17,10 @@ Na página inicial, **Aprenda experimentando** leva a 13 missões curtas, em qua
 - Se errar, leia a explicação: ela descreve o que o seu circuito fez agora.
 - Você pode parar e continuar depois, no mesmo navegador, ou escolher qualquer missão.
 
+## Depois da memória: o Neander
+
+Quando terminar, siga para o Neander-IFRS, um processador que busca e executa instruções guardadas na memória. A página da memória mostra o caminho em três passos.
+
 ## O que cada parte mostra
 
 | Na tela | Significado |
